@@ -12,3 +12,8 @@ data/raw/
 
 # 압축 파일
 *.zip
+
+# mlflow
+mlruns/
+mlartifacts/
+mlflow.db

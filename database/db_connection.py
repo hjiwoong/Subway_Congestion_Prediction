@@ -12,7 +12,7 @@ DATABASE_URL = (
     f"/{os.getenv('DB_NAME')}?charset=utf8mb4"
 )
 
-engine = create_engine(DATABASE_URL, echo=True)
+engine = create_engine(DATABASE_URL, echo=False)
 
 SessionFactory = sessionmaker(
     autocommit=False,
