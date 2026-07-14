@@ -268,10 +268,12 @@ def csv_to_hourly(
 
 def insert_hourly(
     hourly: dict,
-    session
+    session,
+    batch_size: int = 5000,
 ) -> tuple:
     """
-    시간대별 데이터를 DB에 INSERT
+    시간대별 데이터를 DB에 배치 단위로 INSERT
+    배치마다 COMMIT하여 대량 트랜잭션의 Lock 누적 방지
     """
 
     rows = []
@@ -292,20 +294,42 @@ def insert_hourly(
     if not rows:
         return 0, 0
 
-    stmt = insert(
-        SubwayHourly
-    ).values(rows)
+    total_inserted = 0
 
-    # 중복 데이터 무시
-    stmt = stmt.prefix_with("IGNORE")
+    # 대량 데이터를 batch_size 단위로 나누어 저장
+    for start in range(
+        0,
+        len(rows),
+        batch_size,
+    ):
+        batch = rows[
+            start:start + batch_size
+        ]
 
-    result = session.execute(stmt)
+        stmt = insert(
+            SubwayHourly
+        ).values(batch)
 
-    inserted = result.rowcount
+        # 중복 데이터 무시
+        stmt = stmt.prefix_with("IGNORE")
 
-    skipped = len(rows) - inserted
+        result = session.execute(stmt)
 
-    return inserted, skipped
+        # 배치 단위 COMMIT
+        # Lock이 계속 누적되는 것을 방지
+        session.commit()
+
+        total_inserted += result.rowcount
+
+        print(
+            f"DB 저장 진행: "
+            f"{min(start + batch_size, len(rows)):,}"
+            f" / {len(rows):,}"
+        )
+
+    skipped = len(rows) - total_inserted
+
+    return total_inserted, skipped
 
 
 def collect():
@@ -345,12 +369,6 @@ def collect():
                 f"{csv_file}"
             )
 
-            # 서울시 CSV는 CP949 인코딩
-            df = pd.read_csv(
-                csv_file,
-                encoding="cp949"
-            )
-
             df = pd.read_csv(
                 csv_file,
                 encoding="cp949",
@@ -381,8 +399,6 @@ def collect():
                 hourly,
                 session
             )
-
-            session.commit()
 
             total_inserted += inserted
             total_skipped += skipped

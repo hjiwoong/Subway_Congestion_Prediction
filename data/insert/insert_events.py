@@ -391,7 +391,7 @@ def process_sports_events() -> pd.DataFrame:
     )
 
     sports_df["district"] = "송파구"
-    sports_df["distance_km"] = None
+    sports_df["distance_km"] = float("nan")
     sports_df["source"] = "체육행사"
 
     result = sports_df[
