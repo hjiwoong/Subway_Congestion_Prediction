@@ -22,8 +22,13 @@ def normalize_station_name(name: str) -> str:
     """CSV 역명을 DB 저장용 역명으로 통일"""
     name = str(name).strip()
 
-    if name == "동대문역사문화공원":
-        return "동역사역"
+    station_name_map = {
+        "동대문역사문화공원": "동역사역",
+        "잠실(송파구청)": "잠실역",
+    }
+
+    if name in station_name_map:
+        return station_name_map[name]
 
     if not name.endswith("역"):
         name += "역"
