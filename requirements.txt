@@ -18,3 +18,8 @@ matplotlib
 seaborn
 jupyter
 cryptography
+xgboost
+lightgbm
+catboost
+optuna
+mlflow
