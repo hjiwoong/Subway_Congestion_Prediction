@@ -23,8 +23,9 @@ def normalize_station_name(name: str) -> str:
     name = str(name).strip()
 
     station_name_map = {
-        "동대문역사문화공원": "동역사역",
         "잠실(송파구청)": "잠실역",
+        "삼성(무역센터)": "삼성역",
+        "삼성(무역센터)역": "삼성역",
     }
 
     if name in station_name_map:

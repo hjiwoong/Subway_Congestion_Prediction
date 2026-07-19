@@ -18,8 +18,4 @@ matplotlib
 seaborn
 jupyter
 cryptography
-xgboost
-lightgbm
-catboost
-optuna
-mlflow
+gunicorn==26.0.0

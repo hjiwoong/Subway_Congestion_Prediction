@@ -2,7 +2,6 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import select
 from sqlalchemy.dialects.mysql import insert
 
 # 프로젝트 루트를 Python 경로에 추가
@@ -10,8 +9,13 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BASE_DIR))
 
 from database.db_connection import SessionFactory
-from models.models import SubwaySchoolProcessed, SubwayStation
+from models.models import SubwaySchoolProcessed
 
+from data.config.stations import (
+    SCHOOL_FILE_STATION_MAP,
+    UNIVERSITY_DISTRICT_STATION_MAP,
+    get_station_id_map,
+)
 
 # =====================
 # 1. 프로젝트 경로
@@ -19,55 +23,13 @@ from models.models import SubwaySchoolProcessed, SubwayStation
 
 RAW_DIR = BASE_DIR / "data" / "raw" / "subway_schools"
 
-# 대학 CSV 행정구 -> 역 매핑
-DISTRICT_STATION_MAP = {
-    "강남구": "강남역",
-    "서초구": "강남역",
-    "마포구": "홍대입구역",
-    "성동구": "성수역",
-    "송파구": "잠실역",
-    "중구": "동역사역",
-}
-
-
-# 초·중·고 CSV 파일명 -> 역 매핑
-FILE_STATION_MAP = {
-    "subway_gangnam_school.csv": "강남역",
-    "subway_seocho_school.csv": "강남역",
-    "subway_mapo_school.csv": "홍대입구역",
-    "subway_seongdong_school.csv": "성수역",
-    "subway_songpa_school.csv": "잠실역",
-    "subway_junggu_school.csv": "동역사역",
-}
-
-SCHOOL_PATHS = [
-    RAW_DIR / "subway_gangnam_school.csv",
-    RAW_DIR / "subway_seocho_school.csv",
-    RAW_DIR / "subway_mapo_school.csv",
-    RAW_DIR / "subway_seongdong_school.csv",
-    RAW_DIR / "subway_songpa_school.csv",
-    RAW_DIR / "subway_junggu_school.csv",
-]
 
 UNIVERSITY_PATH = RAW_DIR / "subway_university.csv"
 
-def normalize_station_name(name: str) -> str:
-    """DB 역명을 현재 프로젝트에서 사용하는 이름으로 통일한다."""
-
-    name = str(name).strip()
-    name = name.split("(")[0].strip()
-
-    if name in {
-        "동대문역사문화공원",
-        "동대문역사문화공원역",
-    }:
-        return "동역사역"
-
-    if not name.endswith("역"):
-        name += "역"
-
-    return name
-
+SCHOOL_PATHS = [
+    RAW_DIR / file_name
+    for file_name in SCHOOL_FILE_STATION_MAP
+]
 
 def read_csv(file_path: Path) -> pd.DataFrame | None:
     """CSV 인코딩 차이를 고려해 파일을 읽는다."""
@@ -153,9 +115,15 @@ def load_school_data() -> pd.DataFrame:
             }
         )
         # CSV 파일명 기준으로 역 매핑
-        df["station"] = FILE_STATION_MAP[file_path.name]
+        target_stations = SCHOOL_FILE_STATION_MAP.get(
+            file_path.name,
+            [],
+        )
 
-        frames.append(df)
+        for station_name in target_stations:
+            station_df = df.copy()
+            station_df["station"] = station_name
+            frames.append(station_df)
 
     if not frames:
         return pd.DataFrame()
@@ -180,7 +148,10 @@ def load_school_data() -> pd.DataFrame:
 
     # 동일 학교 중복 제거
     school_df = school_df.drop_duplicates(
-        subset=["school_code"]
+        subset=[
+            "station",
+            "school_code",
+        ]
     )
 
     school_count_df = (
@@ -267,9 +238,27 @@ def load_university_data() -> pd.DataFrame:
         }
     )
 
-    university_df["station"] = university_df[
-        "district"
-    ].map(DISTRICT_STATION_MAP)
+    expanded_rows = []
+
+    for _, row in university_df.iterrows():
+        district = str(row["district"]).strip()
+
+        target_stations = (
+            UNIVERSITY_DISTRICT_STATION_MAP.get(
+                district,
+                [],
+            )
+        )
+
+        for station_name in target_stations:
+            expanded_rows.append({
+                "station": station_name,
+                "school_name": row["school_name"],
+                "road_address": row["road_address"],
+                "district": district,
+            })
+
+    university_df = pd.DataFrame(expanded_rows)
 
     university_df = university_df.dropna(
         subset=[
@@ -279,7 +268,10 @@ def load_university_data() -> pd.DataFrame:
     ).copy()
 
     university_df = university_df.drop_duplicates(
-        subset=["school_name"]
+        subset=[
+            "station",
+            "school_name",
+        ]
     )
 
     return (
@@ -359,16 +351,7 @@ def insert_school():
         return
 
     with SessionFactory() as session:
-        stations = session.execute(
-            select(SubwayStation)
-        ).scalars().all()
-
-        station_map = {
-            normalize_station_name(
-                station.station_name
-            ): station.id
-            for station in stations
-        }
+        station_map = get_station_id_map(session)
 
         db_rows = []
 

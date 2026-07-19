@@ -2,68 +2,38 @@ import sys
 import os
 from pathlib import Path
 import pandas as pd
-from sqlalchemy import select
 
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from database.db_connection import SessionFactory
-from models.models import SubwayStoreProcessed, SubwayStation
+from models.models import SubwayStoreProcessed
 from sqlalchemy.dialects.mysql import insert
 
-# =====================
+from data.config.stations import (
+    get_station_id_map,
+    map_area_to_station,
+)
+
 # 1. 프로젝트 경로 확인
-# =====================
+
 CURRENT_DIR = Path(__file__).resolve().parent
 BASE_DIR = CURRENT_DIR.parents[1]
 
-# =====================
-# 2. 필터링 조건 설정
-# =====================
-STATION_AREA_MAP = {
-    # 홍대입구역
-    "홍대입구역 3번": "홍대입구역",
-    "홍대입구역(홍대)": "홍대입구역",
-    "홍대 걷고싶은거리": "홍대입구역",
-    "연남동": "홍대입구역",
-    "서교동": "홍대입구역",
-
-    # 잠실역
-    "잠실역": "잠실역",
-
-    # 성수역
-    "성수역": "성수역",
-    "성수역 골목형상점가": "성수역",
-    "성수동카페거리": "성수역",
-
-    # 동대문역사문화공원역
-    "동대문역사문화공원역": "동역사역",
-    "동대문패션타운 관광특구": "동역사역",
-
-    # 강남역
-    "강남역": "강남역",
-}
-CATEGORY_FILTER = ['양식음식점', '일식음식점', '중식음식점', '한식음식점', '호프-간이주점']
-
-
-def normalize_station_name(name: str) -> str:
-    name = str(name).strip()
-
-    if '홍대' in name:
-        return "홍대입구역"
-    elif '잠실역' in name:
-        return "잠실역"
-    elif '성수' in name:
-        return "성수역"
-    elif '동대문' in name:
-        return "동역사역"
-    elif '강남역' in name:
-        return "강남역"
-
-    name = name.split("(")[0].strip()
-    if not name.endswith("역"):
-        name += "역"
-    return name
-
+CATEGORY_FILTER = [
+    "한식음식점",
+    "중식음식점",
+    "일식음식점",
+    "양식음식점",
+    "제과점",
+    "패스트푸드점",
+    "치킨전문점",
+    "분식전문점",
+    "호프-간이주점",
+    "커피-음료",
+]
 
 def insert_subway_store():
     df_list = []
@@ -84,21 +54,21 @@ def insert_subway_store():
             '시간대_건수~06_매출_건수', '시간대_건수~11_매출_건수', '시간대_건수~14_매출_건수',
             '시간대_건수~17_매출_건수', '시간대_건수~21_매출_건수', '시간대_건수~24_매출_건수'
         ]
-        filtered_cols_df = raw_df[columns_to_keep].copy()
+        filtered_cols_df = raw_df[
+            columns_to_keep
+        ].copy()
 
-        condition = filtered_cols_df["상권_코드_명"].isin(
-            STATION_AREA_MAP.keys()
+        filtered_cols_df["station_name"] = (
+            filtered_cols_df["상권_코드_명"]
+            .apply(map_area_to_station)
         )
 
         final_df = filtered_cols_df[
-            condition
-            & filtered_cols_df["서비스_업종_코드_명"].isin(CATEGORY_FILTER)
+            filtered_cols_df["station_name"].notna()
+            & filtered_cols_df[
+                "서비스_업종_코드_명"
+            ].isin(CATEGORY_FILTER)
             ].copy()
-
-        final_df["상권_코드_명"] = final_df["상권_코드_명"].map(
-            STATION_AREA_MAP
-        )
-
         if final_df.empty:
             continue
 
@@ -116,11 +86,11 @@ def insert_subway_store():
 
     numeric_cols = [c for c in combined_df.columns if '건수' in c]
     combined_df = combined_df.groupby(
-        ['year', 'quarter', '상권_코드_명', '서비스_업종_코드_명'],
+        ['year', 'quarter', 'station_name', '서비스_업종_코드_명'],
         as_index=False
     )[numeric_cols].sum()
 
-    combined_df = combined_df.sort_values(by=['year', 'quarter', '상권_코드_명']).reset_index(drop=True)
+    combined_df = combined_df.sort_values(by=['year', 'quarter', 'station_name']).reset_index(drop=True)
 
     combined_df['평일_매출_건수'] = (
             combined_df['월요일_매출_건수'] + combined_df['화요일_매출_건수'] +
@@ -129,20 +99,13 @@ def insert_subway_store():
     combined_df['주말_매출_건수'] = combined_df['토요일_매출_건수'] + combined_df['일요일_매출_건수']
 
     with SessionFactory() as session:
-        stations = session.execute(
-            select(SubwayStation)
-        ).scalars().all()
-
-        station_map = {
-            normalize_station_name(station.station_name): station.id
-            for station in stations
-        }
+        station_map = get_station_id_map(session)
 
         print(f"[DEBUG] DB 역 개수: {len(station_map)}")
 
         db_rows = []
         for _, row in combined_df.iterrows():
-            station_name = row['상권_코드_명']
+            station_name = row['station_name']
             station_id = station_map.get(station_name)
 
             if not station_id:

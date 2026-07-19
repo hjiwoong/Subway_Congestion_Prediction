@@ -3,15 +3,20 @@ import os
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import select
 from sqlalchemy.dialects.mysql import insert
 
-# 프로젝트 루트를 Python 경로에 추가
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from database.db_connection import SessionFactory
-from models.models import SubwayPopulationProcessed, SubwayStation
+from models.models import SubwayPopulationProcessed
 
+from data.config.stations import (
+    get_station_id_map,
+    map_area_to_station,
+)
 
 # 현재 파일 위치를 기준으로 프로젝트 루트 계산
 CURRENT_DIR = Path(__file__).resolve().parent
@@ -23,50 +28,6 @@ CSV_PATH = (
     / "raw"
     / "subway_population.csv"
 )
-
-
-# 서울시 상권명 → DB 지하철역명
-STATION_AREA_MAP = {
-    # 홍대입구역
-    "홍대입구역 3번": "홍대입구역",
-    "홍대입구역(홍대)": "홍대입구역",
-    "홍대 걷고싶은 거리": "홍대입구역",
-    "연남동(홍대)": "홍대입구역",
-    "서교동(홍대)": "홍대입구역",
-
-    # 잠실역
-    "잠실역": "잠실역",
-    "잠실 관광특구": "잠실역",
-
-    # 성수역
-    "성수역": "성수역",
-    "성수역 골목형상점가": "성수역",
-    "성수동카페거리": "성수역",
-
-    # 동대문역사문화공원역
-    "동대문역사문화공원역": "동역사역",
-    "동대문역사문화공원역 5번": "동역사역",
-    "동대문패션타운 관광특구": "동역사역",
-
-    # 강남역
-    "강남역": "강남역",
-}
-
-
-def normalize_station_name(name: str) -> str:
-    """DB 지하철역 이름을 매칭 가능한 형태로 통일한다."""
-
-    name = str(name).strip()
-    name = name.split("(")[0].strip()
-
-    if name == "동대문역사문화공원":
-        return "동역사역"
-
-    if not name.endswith("역"):
-        name += "역"
-
-    return name
-
 
 def load_population_data(file_path: Path) -> pd.DataFrame | None:
     """상권 단위 유동인구 CSV를 읽고 5개 대상 역 데이터로 정제한다."""
@@ -120,18 +81,18 @@ def load_population_data(file_path: Path) -> pd.DataFrame | None:
         return None
 
     # 현재 프로젝트에서 사용하는 5개 역 주변 상권만 선택
-    df = df[
-        df["상권_코드_명"].isin(STATION_AREA_MAP.keys())
-    ].copy()
+    df["station_name"] = (
+        df["상권_코드_명"]
+        .apply(map_area_to_station)
+    )
+
+    df = df.dropna(
+        subset=["station_name"]
+    ).copy()
 
     if df.empty:
         print("대상 상권 데이터가 없음")
         return None
-
-    # 상권명을 DB 역명으로 변환
-    df["station_name"] = df["상권_코드_명"].map(
-        STATION_AREA_MAP
-    )
 
     # 2022~2025 데이터만 사용
     df["quarter_code"] = pd.to_numeric(
@@ -226,14 +187,7 @@ def insert_population():
         return
 
     with SessionFactory() as session:
-        stations = session.execute(
-            select(SubwayStation)
-        ).scalars().all()
-
-        station_map = {
-            normalize_station_name(station.station_name): station.id
-            for station in stations
-        }
+        station_map = get_station_id_map(session)
 
         print(f"[DEBUG] DB 역 개수: {len(station_map)}")
 

@@ -4,7 +4,7 @@
 역할
 1. subway_hourly 데이터를 역·날짜·시간 단위로 조회
 2. 공휴일, 날씨, 상권, 유동인구, 행사, 학교 데이터 병합
-3. 대상 5개 역의 2022~2025년 시간대별 학습용 DataFrame 반환
+3. 대상 10개 역의 2022~2025년 시간대별 학습용 DataFrame 반환
 """
 
 import sys
@@ -17,34 +17,23 @@ from sqlalchemy.engine import Engine
 
 
 # =========================================================
-# 1. 프로젝트 루트 경로 설정
+# 프로젝트 루트 경로 설정
 # =========================================================
 
-# 현재 파일:
-# subway_project/data/processed/training_data.py
-#
-# parents[0] = processed
-# parents[1] = data
-# parents[2] = subway_project
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+
+# 프로젝트 내부 모듈은 경로 설정 이후 import
 from database.db_connection import engine
+from data.config.stations import TARGET_STATIONS
 
 
 # =========================================================
 # 2. 학습 대상 역 및 조회 기간
 # =========================================================
-
-TARGET_STATIONS = [
-    "강남역",
-    "동역사역",
-    "성수역",
-    "잠실역",
-    "홍대입구역",
-]
 
 DEFAULT_START_DATE = "2022-01-01"
 DEFAULT_END_DATE = "2025-12-31"
@@ -72,7 +61,7 @@ def load_training_data(
         조회 종료 날짜
 
     target_stations:
-        조회할 역명 목록. 생략하면 프로젝트 대상 5개 역을 사용한다.
+        조회할 역명 목록. 생략하면 프로젝트 대상 10개 역을 사용한다.
 
     db_engine:
         SQLAlchemy Engine

@@ -4,14 +4,21 @@ from math import radians, sin, cos, sqrt, atan2
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import select
 
-# 프로젝트 루트를 Python 경로에 추가
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from database.db_connection import SessionFactory
-from models.models import Event, SubwayStation
+from models.models import Event
 from sqlalchemy.dialects.mysql import insert
+
+from data.config.stations import (
+    SPORTS_STATION_MAP,
+    get_station_id_map,
+    get_station_dataframe,
+)
 
 
 # =====================
@@ -26,45 +33,8 @@ RAW_DIR = BASE_DIR / "data" / "raw" / "events"
 CULTURE_PATH = RAW_DIR / "subway_culture.csv"
 SPORTS_PATH = RAW_DIR / "subway_sports.csv"
 
-TARGET_STATIONS = {
-    "강남역",
-    "홍대입구역",
-    "잠실역",
-    "성수역",
-    "동역사역",
-}
-
 # 문화행사는 역 반경 1km 이내만 사용
 MAX_DISTANCE_KM = 1.0
-
-# 체육시설은 시설명을 기준으로 직접 잠실역에 연결
-SPORTS_STATION_MAP = {
-    "잠실야구장": "잠실역",
-    "잠실실내체육관": "잠실역",
-    "잠실종합운동장": "잠실역",
-    "올림픽주경기장": "잠실역",
-    "잠실보조경기장": "잠실역",
-    "잠실종합운동장 광장": "잠실역",
-}
-
-
-def normalize_station_name(name: str) -> str:
-    """DB 역명을 현재 프로젝트에서 사용하는 이름으로 통일한다."""
-
-    name = str(name).strip()
-    name = name.split("(")[0].strip()
-
-    if name in {
-        "동대문역사문화공원",
-        "동대문역사문화공원역",
-    }:
-        return "동역사역"
-
-    if not name.endswith("역"):
-        name += "역"
-
-    return name
-
 
 def haversine_km(
     lat1: float,
@@ -115,48 +85,25 @@ def read_csv(file_path: Path) -> pd.DataFrame | None:
         return None
 
 
-def load_target_stations(session) -> tuple[dict, dict]:
-    """
-    DB에서 현재 프로젝트 대상 5개 역의 ID와 위·경도를 가져온다.
+def load_target_stations(session):
+    station_id_map = get_station_id_map(session)
 
-    반환값:
-    - station_id_map: 역명 → station_id
-    - station_coordinate_map: 역명 → (위도, 경도)
-    """
+    station_df = get_station_dataframe(session)
 
-    stations = session.execute(
-        select(SubwayStation)
-    ).scalars().all()
-
-    station_id_map = {}
-    station_coordinate_map = {}
-
-    for station in stations:
-        station_name = normalize_station_name(
-            station.station_name
+    station_coordinate_map = {
+        row["station_name"]: (
+            float(row["lat"]),
+            float(row["lng"]),
         )
+        for _, row in station_df.iterrows()
+        if pd.notna(row["lat"])
+        and pd.notna(row["lng"])
+    }
 
-        if station_name not in TARGET_STATIONS:
-            continue
-
-        station_id_map[station_name] = station.id
-        station_coordinate_map[station_name] = (
-            float(station.lat),
-            float(station.lng),
-        )
-
-    missing_stations = (
-        TARGET_STATIONS
-        - set(station_coordinate_map.keys())
+    return (
+        station_id_map,
+        station_coordinate_map,
     )
-
-    if missing_stations:
-        print(
-            "[DB 역 누락] "
-            + ", ".join(sorted(missing_stations))
-        )
-
-    return station_id_map, station_coordinate_map
 
 
 def find_nearest_station(

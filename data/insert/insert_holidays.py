@@ -4,8 +4,12 @@ import sys
 import os
 from os.path import exists
 
-# 프로젝트 루트를 Python 경로에 추가 data/ 폴더에서 database/, models/ 임포트를 위해 필요
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 import holidays as kr_holidays_lib
 from sqlalchemy import select, func  # ORM 쿼리 도구

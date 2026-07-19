@@ -1,24 +1,32 @@
 import sys
 import os
 
-# 프로젝트 루트를 Python import 경로에 추가
-sys.path.append(
-    os.path.dirname(
-        os.path.dirname(os.path.abspath(__file__))
-    )
-)
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 import pandas as pd
+
+from data.config.stations import (
+    TARGET_STATION_SET,
+    get_station_id_map,
+    normalize_station_name,
+)
 
 from datetime import datetime
 from collections import defaultdict
 
-from sqlalchemy import select
 from sqlalchemy.dialects.mysql import insert
 
 from database.db_connection import SessionFactory
-from models.models import SubwayStation, SubwayHourly
+from models.models import SubwayHourly
+
 from pathlib import Path
+
+
 
 # CSV 파일 경로
 CURRENT_DIR = Path(__file__).resolve().parent
@@ -30,26 +38,6 @@ CSV_FILES = [
     BASE_DIR / "data" / "raw" / "subway_hourly" / "subway_2024.csv",
     BASE_DIR / "data" / "raw" / "subway_hourly" / "subway_2025.csv",
 ]
-
-
-def normalize_station_name(name: str) -> str:
-    """
-    지하철역 이름을 DB 역명 형식으로 통일
-    """
-
-    name = str(name).strip()
-
-    # 괄호 안 부역명 제거
-    name = name.split("(")[0].strip()
-
-    if name == "동대문역사문화공원":
-        name = "동역사역"
-
-    elif not name.endswith("역"):
-        name += "역"
-
-    return name
-
 
 def parse_use_date(date_value):
     """
@@ -209,18 +197,17 @@ def csv_to_hourly(
             row["station_name"]
         )
 
-        station_id = station_map.get(
-            station_name
-        )
+        if station_name not in TARGET_STATION_SET:
+            continue
 
-        if not station_id:
+        station_id = station_map.get(station_name)
 
+        if station_id is None:
             print(
                 f"[역 매칭 실패] "
                 f"CSV역명={row['station_name']} / "
                 f"변환후={station_name}"
             )
-
             continue
 
         try:
@@ -342,19 +329,7 @@ def collect():
     total_skipped = 0
 
     with SessionFactory() as session:
-
-        # DB 지하철역 조회
-        stations = session.execute(
-            select(SubwayStation)
-        ).scalars().all()
-
-        station_map = {
-            normalize_station_name(
-                station.station_name
-            ): station.id
-
-            for station in stations
-        }
+        station_map = get_station_id_map(session)
 
         print(
             f"[DEBUG] DB 역 개수: "

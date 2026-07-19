@@ -4,7 +4,10 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy import select
 
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from database.db_connection import SessionFactory
 from models.models import WeatherProcessed
