@@ -19,3 +19,4 @@ seaborn
 jupyter
 cryptography
 gunicorn==26.0.0
+optuna
