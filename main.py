@@ -8,6 +8,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
+from fastapi.templating import Jinja2Templates
+
+from fastapi import Request
+from fastapi.responses import HTMLResponse
 
 # DB 엔진과 ORM Base 클래스
 from database.db_connection import engine
@@ -19,6 +23,10 @@ import models.models
 # 라우터 임포트
 from routers.user   import router as user_router
 from routers.subway import router as subway_router
+from routers.admin import router as admin_router
+from routers.predict import router as predict_router
+from routers.suggestion import router as suggestion_router
+# from routers.reservation import router as reservation_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -33,7 +41,7 @@ async def lifespan(app: FastAPI):
 
 # FastAPI 앱 생성
 app = FastAPI(
-    title="한강공원 주차장 예측 API",
+    title="서울 지하철 혼잡도 예측 API",
     version= "1.0.0",
     lifespan= lifespan, # 없으면 테이블 생성 안됨, #lifespan - 서버시작/종료 처리
 )
@@ -41,6 +49,10 @@ app = FastAPI(
 # 라우터 등록
 app.include_router(subway_router) # 지하철 CRUD
 app.include_router(user_router) # 회원가입, 로그인
+app.include_router(admin_router) # 관리자 대시보드
+app.include_router(predict_router) # 혼잡도 기능 구현
+app.include_router(suggestion_router) # 건의사항
+# app.include_router(reservation_router)
 
 # 미들웨어 등록
 # 세션 미들웨어: 요청 처리 과정에서 세션을 생성하고 쿠키를 통해 세션을 유지
@@ -55,10 +67,41 @@ app.add_middleware(
 # http://127.0.0.1:8000/static/index.html
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
+templates = Jinja2Templates(directory="templates")
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="admin.html",
+        context={}
+    )
+
+@app.get("/predict", response_class=HTMLResponse)
+def predict(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="predict.html",
+        context={},
+    )
+
+
+@app.get("/mypage", response_class=HTMLResponse)
+def mypage(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="mypage.html",
+        context={},
+    )
+
 # 기본 앤드포인트
-@app.get("/", tags=["기본"])
-def root():
-    return {"message": "한강공원 주차장 예측 API", "docs": "/docs"}
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={}
+    )
 
 @app.get("/health", tags=["기본"])
 def health():
@@ -72,3 +115,4 @@ if __name__ == "__main__":
     import  uvicorn
 
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+

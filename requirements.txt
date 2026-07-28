@@ -20,3 +20,5 @@ jupyter
 cryptography
 gunicorn==26.0.0
 optuna
+passlib==1.7.4
+bcrypt==4.0.1

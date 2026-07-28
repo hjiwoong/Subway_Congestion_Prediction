@@ -1,0 +1,590 @@
+# 관리자 대시보드 API
+# admin.html에서 호출하는 /admin/* 엔드포인트를 구현합니다.
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
+from sqlalchemy import and_, delete, extract, func, or_, select
+from sqlalchemy.orm import Session
+
+from database.db_connection import get_session
+from models.models import Event, SubwayHourly, SubwayStation, Suggestion, User
+
+
+router = APIRouter(
+    prefix="/admin",
+    tags=["Admin"],
+)
+
+
+# ---------------------------------------------------------------------
+# 요청 Body 스키마
+# ---------------------------------------------------------------------
+class UserRoleUpdate(BaseModel):
+    role: Literal["user", "admin"]
+
+
+class UserStatusUpdate(BaseModel):
+    is_active: bool
+
+
+class EventCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    station: str = Field(min_length=1, max_length=60)
+    start_date: date
+    end_date: date
+    type: str = Field(min_length=1, max_length=30)
+
+
+class SuggestionStatusUpdate(BaseModel):
+    status: Literal["처리중", "처리완료"]
+
+
+# ---------------------------------------------------------------------
+# 공통 함수
+# ---------------------------------------------------------------------
+def normalize_station_name(name: str) -> str:
+    """'잠실'과 '잠실역'을 최대한 동일하게 처리합니다."""
+    return name.strip()
+
+
+def get_station_by_name(session: Session, station_name: str) -> SubwayStation:
+    cleaned = normalize_station_name(station_name)
+
+    candidates = {cleaned}
+    if cleaned.endswith("역"):
+        candidates.add(cleaned[:-1])
+    else:
+        candidates.add(f"{cleaned}역")
+
+    station = session.scalar(
+        select(SubwayStation).where(
+            SubwayStation.station_name.in_(candidates)
+        )
+    )
+
+    if station is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"'{station_name}' 지하철역을 찾을 수 없습니다.",
+        )
+
+    return station
+
+
+def serialize_user(user: User) -> dict:
+    return {
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "created_at": user.created_at,
+        "last_login_at": getattr(user, "last_login_at", None),
+        "role": user.role,
+        "is_active": getattr(user, "is_active", True),
+    }
+
+
+# ---------------------------------------------------------------------
+# 통계 카드
+# ---------------------------------------------------------------------
+@router.get("/stats/summary")
+def get_stats_summary(
+    session: Session = Depends(get_session),
+):
+    today = date.today()
+    week_start = today - timedelta(days=today.weekday())
+    week_end = week_start + timedelta(days=6)
+
+    total_users = session.scalar(
+        select(func.count(User.id))
+    ) or 0
+
+    week_events = session.scalar(
+        select(func.count(Event.id)).where(
+            and_(
+                Event.start_date <= week_end,
+                or_(
+                    Event.end_date.is_(None),
+                    Event.end_date >= week_start,
+                ),
+            )
+        )
+    ) or 0
+
+    total_suggestions = session.scalar(
+        select(func.count(Suggestion.id))
+    ) or 0
+
+    return {
+        "total_users": total_users,
+        "week_events": week_events,
+        "total_suggestions": total_suggestions,
+    }
+
+
+# ---------------------------------------------------------------------
+# 모델 성능 정보
+# 실제 평가값이 정해지면 아래 숫자만 바꾸거나 JSON/DB에서 읽도록 변경하세요.
+# ---------------------------------------------------------------------
+@router.get("/stats/model-performance")
+def get_model_performance():
+    return {
+        "model_name": "RandomForest",
+        "version": "v8",
+        "train_period": "2022~2024",
+        "test_period": "2025 Hold-out",
+        "rmsle": 0.0,
+        "rmse": 0.0,
+        "mae": 0.0,
+        "r2": 0.0,
+    }
+
+
+# ---------------------------------------------------------------------
+# 차트 통계
+# ---------------------------------------------------------------------
+@router.get("/stats/daily-turnover")
+def get_daily_turnover(
+    session: Session = Depends(get_session),
+):
+    period_start, period_end = session.execute(
+        select(
+            func.min(SubwayHourly.use_date),
+            func.max(SubwayHourly.use_date),
+        )
+    ).one()
+
+    # MySQL DAYOFWEEK: 일=1, 월=2, ... 토=7
+    rows = session.execute(
+        select(
+            func.dayofweek(SubwayHourly.use_date).label("weekday"),
+            func.avg(SubwayHourly.passenger_count).label("avg_count"),
+        )
+        .group_by(func.dayofweek(SubwayHourly.use_date))
+        .order_by(func.dayofweek(SubwayHourly.use_date))
+    ).all()
+
+    value_map = {int(day): float(avg or 0) for day, avg in rows}
+    day_order = [
+        (2, "월"), (3, "화"), (4, "수"), (5, "목"),
+        (6, "금"), (7, "토"), (1, "일"),
+    ]
+
+    return {
+        "period_start": period_start,
+        "period_end": period_end,
+        "labels": [label for _, label in day_order],
+        "values": [round(value_map.get(day, 0), 2) for day, _ in day_order],
+    }
+
+
+@router.get("/stats/hourly-congestion")
+def get_hourly_congestion(
+    session: Session = Depends(get_session),
+):
+    period_start, period_end = session.execute(
+        select(
+            func.min(SubwayHourly.use_date),
+            func.max(SubwayHourly.use_date),
+        )
+    ).one()
+
+    rows = session.execute(
+        select(
+            SubwayHourly.hour,
+            func.avg(SubwayHourly.passenger_count).label("avg_count"),
+        )
+        .group_by(SubwayHourly.hour)
+        .order_by(SubwayHourly.hour)
+    ).all()
+
+    return {
+        "period_start": period_start,
+        "period_end": period_end,
+        "labels": [f"{int(hour)}시" for hour, _ in rows],
+        "values": [round(float(avg or 0), 2) for _, avg in rows],
+    }
+
+
+@router.get("/stats/monthly-turnover")
+def get_monthly_turnover(
+    session: Session = Depends(get_session),
+):
+    period_start, period_end = session.execute(
+        select(
+            func.min(SubwayHourly.use_date),
+            func.max(SubwayHourly.use_date),
+        )
+    ).one()
+
+    rows = session.execute(
+        select(
+            extract("month", SubwayHourly.use_date).label("month"),
+            func.avg(SubwayHourly.passenger_count).label("avg_count"),
+        )
+        .group_by(extract("month", SubwayHourly.use_date))
+        .order_by(extract("month", SubwayHourly.use_date))
+    ).all()
+
+    value_map = {int(month): float(avg or 0) for month, avg in rows}
+
+    return {
+        "period_start": period_start,
+        "period_end": period_end,
+        "labels": [f"{month}월" for month in range(1, 13)],
+        "values": [round(value_map.get(month, 0), 2) for month in range(1, 13)],
+    }
+
+
+@router.get("/stats/station-issues")
+def get_station_issues(
+    session: Session = Depends(get_session),
+):
+    target_station_names = [
+        "잠실역",
+        "홍대입구역",
+        "강남역",
+        "구로디지털단지역",
+        "신림역",
+        "삼성역",
+        "성수역",
+        "선릉역",
+        "을지로입구역",
+        "신도림역",
+    ]
+
+    stations = session.execute(
+        select(SubwayStation)
+        .where(SubwayStation.station_name.in_(target_station_names))
+    ).scalars().all()
+
+    # 지정한 순서대로 출력
+    station_map = {
+        station.station_name: station
+        for station in stations
+    }
+
+    ordered_stations = [
+        station_map[name]
+        for name in target_station_names
+        if name in station_map
+    ]
+
+    items = []
+
+    for station in ordered_stations:
+        event_count = session.scalar(
+            select(func.count(Event.id)).where(
+                Event.station_id == station.id
+            )
+        ) or 0
+
+        suggestion_count = session.scalar(
+            select(func.count(Suggestion.id)).where(
+                Suggestion.station_id == station.id
+            )
+        ) or 0
+
+        pending_count = session.scalar(
+            select(func.count(Suggestion.id)).where(
+                Suggestion.station_id == station.id,
+                Suggestion.status == "처리중",
+            )
+        ) or 0
+
+        items.append({
+            "station": station.station_name,
+            "event_count": event_count,
+            "suggestion_count": suggestion_count,
+            "pending_count": pending_count,
+            "has_issue": pending_count > 0,
+        })
+
+    return {"items": items}
+
+
+# ---------------------------------------------------------------------
+# 회원 관리
+# ---------------------------------------------------------------------
+@router.get("/users")
+def get_users(
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=15, ge=1, le=100),
+    search: str | None = Query(default=None),
+    session: Session = Depends(get_session),
+):
+    conditions = []
+
+    if search:
+        keyword = f"%{search.strip()}%"
+        conditions.append(
+            or_(
+                User.email.ilike(keyword),
+                User.name.ilike(keyword),
+            )
+        )
+
+    count_stmt = select(func.count(User.id))
+    list_stmt = select(User)
+
+    if conditions:
+        count_stmt = count_stmt.where(*conditions)
+        list_stmt = list_stmt.where(*conditions)
+
+    total = session.scalar(count_stmt) or 0
+
+    users = session.execute(
+        list_stmt
+        .order_by(User.id.desc())
+        .offset((page - 1) * size)
+        .limit(size)
+    ).scalars().all()
+
+    return {
+        "total": total,
+        "page": page,
+        "size": size,
+        "items": [serialize_user(user) for user in users],
+    }
+
+
+@router.patch("/users/{user_id}/role")
+def update_user_role(
+    user_id: int,
+    body: UserRoleUpdate,
+    session: Session = Depends(get_session),
+):
+    user = session.get(User, user_id)
+
+    if user is None:
+        raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
+
+    user.role = body.role
+    session.commit()
+
+    return {
+        "message": "회원 권한이 변경되었습니다.",
+        "id": user.id,
+        "role": user.role,
+    }
+
+
+@router.patch("/users/{user_id}/status")
+def update_user_status(
+    user_id: int,
+    body: UserStatusUpdate,
+    session: Session = Depends(get_session),
+):
+    user = session.get(User, user_id)
+
+    if user is None:
+        raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
+
+    if not hasattr(user, "is_active"):
+        raise HTTPException(
+            status_code=500,
+            detail="User 모델에 is_active 컬럼이 없습니다. 제공된 모델 수정과 SQL을 먼저 적용하세요.",
+        )
+
+    user.is_active = body.is_active
+    session.commit()
+
+    return {
+        "message": "회원 상태가 변경되었습니다.",
+        "id": user.id,
+        "is_active": user.is_active,
+    }
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: int,
+    session: Session = Depends(get_session),
+):
+    user = session.get(User, user_id)
+
+    if user is None:
+        raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
+
+    session.delete(user)
+    session.commit()
+    return None
+
+
+# ---------------------------------------------------------------------
+# 이벤트 관리
+# 기존 Event 모델:
+# event_name -> admin.html의 title
+# district   -> admin.html의 event_type 용도로 임시 사용
+# ---------------------------------------------------------------------
+@router.get("/events")
+def get_events(
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=15, ge=1, le=100),
+    search: str | None = Query(default=None),
+    session: Session = Depends(get_session),
+):
+    conditions = []
+
+    if search:
+        keyword = f"%{search.strip()}%"
+        conditions.append(
+            or_(
+                Event.event_name.ilike(keyword),
+                SubwayStation.station_name.ilike(keyword),
+                Event.district.ilike(keyword),
+            )
+        )
+
+    count_stmt = (
+        select(func.count(Event.id))
+        .select_from(Event)
+        .join(SubwayStation, SubwayStation.id == Event.station_id)
+    )
+
+    list_stmt = (
+        select(Event, SubwayStation.station_name)
+        .join(SubwayStation, SubwayStation.id == Event.station_id)
+    )
+
+    if conditions:
+        count_stmt = count_stmt.where(*conditions)
+        list_stmt = list_stmt.where(*conditions)
+
+    total = session.scalar(count_stmt) or 0
+
+    rows = session.execute(
+        list_stmt
+        .order_by(Event.start_date.desc(), Event.id.desc())
+        .offset((page - 1) * size)
+        .limit(size)
+    ).all()
+
+    items = [
+        {
+            "id": event.id,
+            "title": event.event_name,
+            "station_name": station_name,
+            "event_type": event.district or "기타",
+            "start_date": event.start_date,
+            "end_date": event.end_date or event.start_date,
+            "created_at": getattr(event, "created_at", None),
+        }
+        for event, station_name in rows
+    ]
+
+    return {
+        "total": total,
+        "page": page,
+        "size": size,
+        "items": items,
+    }
+
+
+@router.post("/events", status_code=status.HTTP_201_CREATED)
+def create_event(
+    body: EventCreate,
+    session: Session = Depends(get_session),
+):
+    if body.end_date < body.start_date:
+        raise HTTPException(
+            status_code=422,
+            detail="종료일은 시작일보다 빠를 수 없습니다.",
+        )
+
+    station = get_station_by_name(session, body.station)
+
+    event = Event(
+        station_id=station.id,
+        event_name=body.title,
+        district=body.type,
+        start_date=body.start_date,
+        end_date=body.end_date,
+        event_count=1,
+    )
+
+    session.add(event)
+
+    try:
+        session.commit()
+        session.refresh(event)
+    except Exception:
+        session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="동일한 역·행사명·시작일의 이벤트가 이미 존재하거나 저장에 실패했습니다.",
+        )
+
+    return {
+        "id": event.id,
+        "message": "이벤트가 등록되었습니다.",
+    }
+
+
+@router.delete("/events/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_event(
+    event_id: int,
+    session: Session = Depends(get_session),
+):
+    event = session.get(Event, event_id)
+
+    if event is None:
+        raise HTTPException(status_code=404, detail="이벤트를 찾을 수 없습니다.")
+
+    session.delete(event)
+    session.commit()
+    return None
+
+
+# ---------------------------------------------------------------------
+# 회원 건의사항
+# ---------------------------------------------------------------------
+@router.get("/suggestions")
+def get_suggestions(
+    session: Session = Depends(get_session),
+):
+    rows = session.execute(
+        select(Suggestion, User.name, SubwayStation.station_name)
+        .join(User, User.id == Suggestion.user_id)
+        .join(SubwayStation, SubwayStation.id == Suggestion.station_id)
+        .order_by(Suggestion.created_at.desc(), Suggestion.id.desc())
+    ).all()
+
+    return {
+        "items": [
+            {
+                "id": suggestion.id,
+                "member_name": member_name,
+                "station": station_name,
+                "created_at": suggestion.created_at,
+                "content": suggestion.content,
+                "status": suggestion.status,
+            }
+            for suggestion, member_name, station_name in rows
+        ]
+    }
+
+
+@router.patch("/suggestions/{suggestion_id}")
+def update_suggestion_status(
+    suggestion_id: int,
+    body: SuggestionStatusUpdate,
+    session: Session = Depends(get_session),
+):
+    suggestion = session.get(Suggestion, suggestion_id)
+
+    if suggestion is None:
+        raise HTTPException(status_code=404, detail="건의사항을 찾을 수 없습니다.")
+
+    suggestion.status = body.status
+    session.commit()
+
+    return {
+        "message": "건의사항 상태가 변경되었습니다.",
+        "id": suggestion.id,
+        "status": suggestion.status,
+    }

@@ -8,9 +8,8 @@ from schemas.request import UserSignUpRequest, UserLoginRequest
 from schemas.response import UserSignUpResponse
 from database.db_connection import get_session
 from models.models import User
-# from auth.password import hash_password, verify_password
+from auth.password import hash_password, verify_password
 from auth.jwt import create_access_token
-
 router = APIRouter(tags=["User"])
 
 # 백그라운드 태스크: 회원가입 환영 이메일

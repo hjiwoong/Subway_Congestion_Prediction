@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>혼잡도 예측 | 서울 지하철 2호선</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/css/site.css">
+  <style>
+    .predict-page { min-height: calc(100vh - 72px); padding: 64px 0 90px; }
+    .predict-heading { text-align: center; margin-bottom: 38px; }
+    .predict-heading h1 { color: var(--navy); font-weight: 900; letter-spacing: -1.4px; }
+    .predict-heading p { color: var(--muted); margin-top: 12px; }
+
+    .predict-layout {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    .predict-panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 14px 35px rgba(16,42,67,.07);
+    }
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--navy);
+      font-size: 19px;
+      font-weight: 900;
+      margin-bottom: 24px;
+    }
+    .panel-title i { color: var(--green); }
+    .predict-label {
+      display: block;
+      color: #334e68;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 7px;
+    }
+    .predict-control {
+      width: 100%;
+      height: 52px;
+      border: 1px solid #d9e2ec;
+      border-radius: 11px;
+      padding: 0 14px;
+      color: var(--text);
+      background: #fff;
+    }
+    .predict-control:focus {
+      outline: 0;
+      border-color: var(--green);
+      box-shadow: 0 0 0 .2rem rgba(0,168,77,.12);
+    }
+    .form-group { margin-bottom: 18px; }
+    .predict-button {
+      width: 100%;
+      height: 54px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--green);
+      color: white;
+      font-weight: 900;
+      margin-top: 7px;
+    }
+    .predict-button:disabled { opacity: .65; }
+
+    .result-empty {
+      height: 100%;
+      min-height: 390px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+    }
+    .result-empty i {
+      display: block;
+      color: #cbd5e0;
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+    .result-content { display: none; }
+    .result-content.show { display: block; }
+    .result-hero {
+      border-radius: 18px;
+      padding: 25px;
+      background: linear-gradient(130deg, #073b25, #00a84d);
+      color: #fff;
+      margin-bottom: 20px;
+    }
+    .result-hero small { opacity: .75; }
+    .result-hero h2 { font-size: 38px; font-weight: 900; margin: 8px 0 2px; }
+    .result-hero p { margin: 0; opacity: .85; }
+    .result-level {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 900;
+      margin-top: 16px;
+      background: rgba(255,255,255,.18);
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .result-item {
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      border-radius: 13px;
+      padding: 16px;
+    }
+    .result-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 7px;
+    }
+    .result-item strong { color: var(--navy); font-size: 15px; }
+    .result-message {
+      margin-top: 16px;
+      padding: 15px;
+      border-radius: 12px;
+      background: var(--green-soft);
+      color: #386b51;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .predict-error {
+      display: none;
+      margin-top: 15px;
+      border-radius: 11px;
+      padding: 12px 14px;
+      background: #fff0f0;
+      color: #c92a2a;
+      font-size: 13px;
+    }
+    .predict-error.show { display: block; }
+
+    @media (max-width: 900px) {
+      .predict-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<header id="siteHeader"></header>
+
+<main class="predict-page">
+  <div class="container">
+    <div class="predict-heading">
+      <span class="section-kicker">CONGESTION PREDICTION</span>
+      <h1>지하철 혼잡도 예측</h1>
+      <p>역, 날짜, 시간대를 선택하면 예상 이용객과 혼잡도를 알려드립니다.</p>
+    </div>
+
+    <div class="predict-layout">
+      <section class="predict-panel">
+        <div class="panel-title">
+          <i class="bi bi-sliders"></i> 예측 조건
+        </div>
+
+        <form id="predictForm">
+          <div class="form-group">
+            <label class="predict-label" for="stationSelect">지하철역</label>
+            <select class="predict-control" id="stationSelect" required>
+              <option value="">역을 선택하세요</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="predict-label" for="targetDate">예측 날짜</label>
+            <input class="predict-control" id="targetDate" type="date" required>
+          </div>
+
+          <div class="form-group">
+            <label class="predict-label" for="targetHour">시간대</label>
+            <select class="predict-control" id="targetHour" required>
+              <option value="">시간대를 선택하세요</option>
+              <option value="6">심야 · 00~06시</option>
+              <option value="11">출근·오전 · 06~11시</option>
+              <option value="14">낮 · 11~14시</option>
+              <option value="17">오후 · 14~17시</option>
+              <option value="21">퇴근·저녁 · 17~21시</option>
+              <option value="23">야간 · 21~23시</option>
+            </select>
+          </div>
+
+          <button class="predict-button" id="predictButton" type="submit">
+            <i class="bi bi-graph-up-arrow"></i> 혼잡도 예측하기
+          </button>
+
+          <div class="predict-error" id="predictError"></div>
+        </form>
+      </section>
+
+      <section class="predict-panel">
+        <div class="panel-title">
+          <i class="bi bi-speedometer2"></i> 예측 결과
+        </div>
+
+        <div class="result-empty" id="resultEmpty">
+          <div>
+            <i class="bi bi-train-front"></i>
+            <strong>아직 예측 결과가 없습니다.</strong>
+            <p class="mt-2 mb-0">왼쪽에서 조건을 선택해 주세요.</p>
+          </div>
+        </div>
+
+        <div class="result-content" id="resultContent">
+          <div class="result-hero">
+            <small id="resultStation">-</small>
+            <h2 id="resultPassengers">0명</h2>
+            <p>예상 시간대 이용객</p>
+            <span class="result-level" id="resultLevel">-</span>
+          </div>
+
+          <div class="result-grid">
+            <div class="result-item">
+              <span>예측 날짜</span>
+              <strong id="resultDate">-</strong>
+            </div>
+            <div class="result-item">
+              <span>예측 시간</span>
+              <strong id="resultHour">-</strong>
+            </div>
+            <div class="result-item">
+              <span>혼잡 단계</span>
+              <strong id="resultLevelText">-</strong>
+            </div>
+            <div class="result-item">
+              <span>계산 기준</span>
+              <strong id="resultBasis">-</strong>
+            </div>
+          </div>
+
+          <div class="result-message">
+            <i class="bi bi-info-circle me-1"></i>
+            <span id="resultMessage">-</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="/static/js/layout.js"></script>
+<script>
+  const stationSelect = document.getElementById("stationSelect");
+  const targetDate = document.getElementById("targetDate");
+  const predictForm = document.getElementById("predictForm");
+  const predictButton = document.getElementById("predictButton");
+  const predictError = document.getElementById("predictError");
+
+  function setDefaultDate() {
+    const today = new Date();
+    const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+    targetDate.value = localDate;
+  }
+
+  function showError(message) {
+    predictError.textContent = message;
+    predictError.classList.add("show");
+  }
+
+  function clearError() {
+    predictError.textContent = "";
+    predictError.classList.remove("show");
+  }
+
+  async function loadStations() {
+    try {
+      const response = await fetch("/api/predict/stations");
+      if (!response.ok) throw new Error("역 목록을 불러오지 못했습니다.");
+
+      const stations = await response.json();
+      stationSelect.innerHTML = '<option value="">역을 선택하세요</option>' +
+        stations.map(station =>
+          `<option value="${station.id}">${station.station_name}</option>`
+        ).join("");
+
+      const queryStation = new URLSearchParams(location.search).get("station");
+      if (queryStation) {
+        const option = [...stationSelect.options]
+          .find(item => item.textContent === queryStation);
+        if (option) stationSelect.value = option.value;
+      }
+
+      if (stations.length === 0) {
+        showError("DB에서 대상 10개 역을 찾지 못했습니다. 역 이름을 확인해 주세요.");
+      }
+    } catch (error) {
+      showError(error.message);
+    }
+  }
+
+  function renderResult(data) {
+  document.getElementById("resultEmpty").style.display = "none";
+  document.getElementById("resultContent").classList.add("show");
+
+  document.getElementById("resultStation").textContent = data.station_name;
+
+  document.getElementById("resultPassengers").textContent =
+    `${Number(data.predicted_passengers).toLocaleString("ko-KR")}명`;
+
+  document.getElementById("resultLevel").textContent =
+    data.congestion_level;
+
+  document.getElementById("resultLevelText").textContent =
+    data.congestion_level;
+
+  document.getElementById("resultDate").textContent =
+    data.target_date;
+
+  document.getElementById("resultHour").textContent =
+    `${String(data.hour).padStart(2, "0")}:00`;
+
+  document.getElementById("resultBasis").textContent =
+    data.calculation_basis;
+
+  document.getElementById("resultMessage").textContent =
+    data.congestion_message;
+
+  // 마이페이지 최근 예측 기록 저장
+  const history = JSON.parse(
+    localStorage.getItem("prediction_history") || "[]"
+  );
+
+  history.unshift(data);
+
+  localStorage.setItem(
+    "prediction_history",
+    JSON.stringify(history.slice(0, 20))
+  );
+}
+
+  predictForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    clearError();
+
+    const stationId = Number(stationSelect.value);
+    const date = targetDate.value;
+    const hour = Number(document.getElementById("targetHour").value);
+
+    if (!stationId || !date || Number.isNaN(hour)) {
+      showError("역, 날짜, 시간대를 모두 선택해 주세요.");
+      return;
+    }
+
+    predictButton.disabled = true;
+    predictButton.innerHTML =
+      '<span class="spinner-border spinner-border-sm me-1"></span> 예측 중...';
+
+    try {
+      const response = await fetch("/api/predict", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          station_id: stationId,
+          target_date: date,
+          hour: hour
+        })
+      });
+
+      if (!response.ok) {
+        let message = `예측 요청 실패 (${response.status})`;
+        try {
+          const errorData = await response.json();
+          message = errorData.detail || message;
+        } catch (_) {}
+        throw new Error(message);
+      }
+
+      renderResult(await response.json());
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      predictButton.disabled = false;
+      predictButton.innerHTML =
+        '<i class="bi bi-graph-up-arrow"></i> 혼잡도 예측하기';
+    }
+  });
+
+  setDefaultDate();
+  loadStations();
+</script>
+</body>
+</html>

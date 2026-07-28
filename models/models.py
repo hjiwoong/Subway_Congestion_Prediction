@@ -1,14 +1,55 @@
 from datetime import datetime, date
-
-from sqlalchemy import (
-    Integer, String,
-    ForeignKey, DateTime, Date, Numeric,
-    UniqueConstraint, func,
-)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database.orm import Base
+from sqlalchemy import (
+    Integer,
+    String,
+    Boolean,
+    ForeignKey,
+    DateTime,
+    Date,
+    Numeric,
+    UniqueConstraint,
+    func,
+)
 
+class Suggestion(Base):
+    __tablename__ = "suggestion"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    station_id: Mapped[int] = mapped_column(
+        ForeignKey("subway_station.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    content: Mapped[str] = mapped_column(
+        String(1000),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="처리중",
+        server_default="처리중",
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+    )
 
 class SubwayStation(Base):
     __tablename__ = "subway_station"
@@ -89,6 +130,19 @@ class User(Base):
         String(10),
         nullable=False,
         default="user",
+        server_default="user",
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="1",
+    )
+
+    last_login_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(

@@ -30,7 +30,7 @@ CSV_PATH = (
 )
 
 def load_population_data(file_path: Path) -> pd.DataFrame | None:
-    """상권 단위 유동인구 CSV를 읽고 5개 대상 역 데이터로 정제한다."""
+    """상권 단위 유동인구 CSV를 읽고 10개 대상 역 데이터로 정제한다."""
 
     if not file_path.exists():
         print(f"{file_path.name} 파일이 존재하지 않음")
