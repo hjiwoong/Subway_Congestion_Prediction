@@ -2,7 +2,7 @@
 # 클라이언트 → 서버로 보내는 데이터 구조 정의
 
 import re
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import (
     BaseModel,
@@ -102,3 +102,33 @@ class SubwayPredictRequest(BaseModel):
         ...,
         description="예측 날짜",
     )
+
+# =========================
+# 관심 역 등록 요청 모델
+# =========================
+class FavoriteStationCreateRequest(BaseModel):
+    station_name: str = Field(
+        ...,
+        min_length=1,
+        max_length=60,
+        description="관심 역 이름",
+    )
+
+# =========================
+# 관리자 요청 모델
+# =========================
+class UserRoleUpdateRequest(BaseModel):
+    role: str = Field(..., pattern="^(user|admin)$")
+
+class UserStatusUpdateRequest(BaseModel):
+    is_active: bool
+
+class EventCreateRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+    station: str = Field(..., min_length=1, max_length=60)
+    start_date: datetime
+    end_date: datetime
+    type: str = Field(..., min_length=1, max_length=30)
+
+class SuggestionStatusUpdateRequest(BaseModel):
+    status: str = Field(..., pattern="^(처리중|처리완료)$")

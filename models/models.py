@@ -151,6 +151,39 @@ class User(Base):
         nullable=False,
     )
 
+class FavoriteStation(Base):
+    __tablename__ = "favorite_station"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    station_id: Mapped[int] = mapped_column(
+        ForeignKey("subway_station.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "station_id",
+            name="uq_favorite_user_station",
+        ),
+    )
+
 class SubwayHourly(Base):
     __tablename__ = "subway_hourly"
 

@@ -245,6 +245,71 @@
         }
         .section-title i { color: var(--line2-green); }
 
+        /* ------------------ 관리자 홈: 소제목 / 데이터 태그 / 순위 리스트 ------------------ */
+        .home-subtitle {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+        .home-subtitle i { color: var(--line2-green); }
+
+        .home-data-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .home-data-tags .badge-line2-v8 {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            appearance: none;
+            font-family: inherit;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .home-data-tags .badge-line2-v8:hover {
+            border-color: #00A84D;
+            background-color: #d7f0dc;
+        }
+
+        .hour-rank-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 4px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .hour-rank-item:last-child { border-bottom: none; }
+        .hour-rank-badge {
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            background-color: var(--line2-light);
+            color: var(--line2-green);
+            font-size: 12px;
+            font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .hour-rank-item:nth-child(1) .hour-rank-badge { background-color: var(--line2-green); color: #fff; }
+        .hour-rank-time { font-weight: 700; font-size: 14px; width: 70px; flex-shrink: 0; }
+        .hour-rank-bar-track {
+            flex: 1;
+            height: 10px;
+            background-color: #EEF1F4;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .hour-rank-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2ecc71, #00A84D);
+            border-radius: 6px;
+        }
+        .hour-rank-count { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; width: 56px; text-align: right; flex-shrink: 0; }
+
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -449,6 +514,30 @@
         .input-row { display: flex; gap: 8px; }
         .input-row .form-control { flex: 1; }
 
+        /* 검색창 X(지우기) 버튼 */
+        .search-input-wrap { position: relative; flex: 1; display: flex; }
+        .search-input-wrap .form-control { flex: 1; padding-right: 34px; }
+        .search-clear-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            border: none;
+            background: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            border-radius: 50%;
+            padding: 0;
+        }
+        .search-clear-btn:hover { background-color: var(--border-color); color: var(--text-primary); }
+        .search-clear-btn.show { display: flex; }
+
         /* ------------------ 버튼 ------------------ */
         .btn {
             display: inline-flex;
@@ -583,7 +672,8 @@
             cursor: pointer;
         }
         .pagination-bar button.active { background-color: var(--line2-green); border-color: var(--line2-green); color: #fff; }
-        .pagination-bar button:hover:not(.active) { background-color: #F2F4F6; }
+        .pagination-bar button:hover:not(.active):not(:disabled) { background-color: #F2F4F6; }
+        .pagination-bar button:disabled { opacity: 0.4; cursor: not-allowed; }
 
         /* ------------------ 모달 ------------------ */
         .modal-overlay {
@@ -600,23 +690,34 @@
             background-color: #fff;
             border-radius: 14px;
             width: 100%;
-            max-width: 460px;
+            max-width: 480px;
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
             overflow: hidden;
         }
         .modal-head {
             display: flex; align-items: center; justify-content: space-between;
             padding: 18px 20px;
             border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
         }
         .modal-head h6 { font-size: 15px; font-weight: 800; }
         .modal-close-btn {
             border: none; background: none; font-size: 18px; color: #8B95A1; cursor: pointer;
         }
-        .modal-body-pad { padding: 20px; display: grid; gap: 14px; }
+        .modal-body-pad {
+            padding: 20px;
+            display: grid;
+            gap: 14px;
+            overflow-y: auto;
+            min-width: 0;
+        }
         .modal-foot {
             padding: 14px 20px;
             display: flex; justify-content: flex-end; gap: 8px;
             border-top: 1px solid var(--border-color);
+            flex-shrink: 0;
         }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
@@ -632,7 +733,7 @@
     <header class="top-navbar">
         <div class="nav-container">
             <!-- 로고: 클릭하면 통계 대시보드 탭으로 이동 -->
-            <a href="#" class="brand-logo" onclick="event.preventDefault(); showSection('stats', document.getElementById('statsNavBtn'));">
+            <a href="#" class="brand-logo" onclick="event.preventDefault(); showSection('home');">
                 <i class="bi bi-2-circle my-line2-icon"></i>
                 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
                 <span>관리자 대시보드</span>
@@ -640,7 +741,7 @@
 
             <!-- 메뉴 영역 -->
             <ul class="nav-menu" id="navMenu">
-                <li class="nav-item active">
+                <li class="nav-item">
                     <button id="statsNavBtn" onclick="showSection('stats', this)">
                         <i class="fa-solid fa-chart-column"></i>
                         <span>통계</span>
@@ -692,12 +793,124 @@
 
         <!-- 현재 위치 -->
         <div class="breadcrumb-bar">
-            <a href="/" style="text-decoration:none;color:#8B95A1;">Home</a>
-            &nbsp;/&nbsp;<span class="current" id="breadcrumbCurrent">통계 대시보드</span>
+            <a href="#" onclick="event.preventDefault(); showSection('home');" style="text-decoration:none;color:#8B95A1;">Home</a>
+            &nbsp;/&nbsp;<span class="current" id="breadcrumbCurrent">관리자 홈</span>
         </div>
 
-        <!-- 섹션 1: 통계 대시보드(기본 표시) -->
-        <section id="statsSection" class="tab-content active">
+        <!-- 섹션 0: 관리자 홈(기본 표시) -->
+        <section id="homeSection" class="tab-content active">
+            <h2 class="section-title"><i class="fa-solid fa-house"></i> 관리자 홈</h2>
+
+
+
+            <!-- ======================================================== -->
+            <!-- 서비스 현황 -->
+            <!-- ======================================================== -->
+            <h3 class="home-subtitle" style="margin-top:32px;"><i class="fa-solid fa-server"></i> 서비스 현황</h3>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">예측 가능 역 수</span>
+                        <div class="value" id="homeAvailableStations">10개</div>
+                    </div>
+                    <div class="icon-box"><i class="bi bi-train-front-fill"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">활용 모델</span>
+                        <div class="value" id="homeModelName">-</div>
+                    </div>
+                    <div class="icon-box"><i class="bi bi-cpu"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">모델 정확도 (R²)</span>
+                        <div class="value" id="homeModelAccuracy">-</div>
+                    </div>
+                    <div class="icon-box"><i class="bi bi-speedometer2"></i></div>
+                </div>
+            </div>
+
+            <!-- 예측에 활용되는 데이터 -->
+            <div class="content-card">
+                <h3 style="margin-bottom:4px;">예측에 활용되는 데이터</h3>
+                <p class="text-muted small-text" style="margin-bottom:16px;">혼잡도 예측 서비스에 사용되는 데이터 테이블입니다.</p>
+                <div class="home-data-tags">
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('event')"><i class="fa-solid fa-calendar-days"></i> event</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('holidays')"><i class="fa-solid fa-calendar-days"></i> holidays</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_hourly')"><i class="fa-solid fa-train-subway"></i> subway_hourly</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_population_processed')"><i class="fa-solid fa-people-group"></i> subway_population_processed</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_school_processed')"><i class="fa-solid fa-school"></i> subway_school_processed</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_station')"><i class="fa-solid fa-train-subway"></i> subway_station</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_store_processed')"><i class="fa-solid fa-store"></i> subway_store_processed</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('suggestion')"><i class="fa-solid fa-comment-dots"></i> suggestion</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('user')"><i class="fa-solid fa-user"></i> user</button>
+                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('weather_processed')"><i class="fa-solid fa-cloud-sun-rain"></i> weather_processed</button>
+                </div>
+            </div>
+            <!-- ======================================================== -->
+            <!-- 예측 통계 -->
+            <!-- ======================================================== -->
+            <h3 class="home-subtitle"><i class="fa-solid fa-chart-line"></i> 예측 통계</h3>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">총 예측 실행 건수</span>
+                        <div class="value" id="homeTotalPredictions">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-chart-line"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">가장 많이 예측한 역</span>
+                        <div class="value" id="homeTopStation">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-location-dot"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">가장 많이 예측한 시간대</span>
+                        <div class="value" id="homeTopHour">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-clock"></i></div>
+                </div>
+            </div>
+
+            <!-- 역별 예측 횟수 Bar Chart -->
+            <div class="content-card">
+                <h3 style="margin-bottom:4px;">역별 예측 횟수</h3>
+                <p class="text-muted small-text" style="margin-bottom:16px;">이 브라우저에서 실행한 예측(최근 20건) 기준입니다.</p>
+                <div class="spinner-wrap" id="homeStationSpinner">
+                    <div class="spinner"></div>
+                </div>
+                <div class="chart-container d-none" id="homeStationChartWrap">
+                    <canvas id="homeStationChart"></canvas>
+                </div>
+                <h3 style="margin-top:35px; margin-bottom:4px;">시간대별 예측 순위</h3>
+                <p class="text-muted small-text" style="margin-bottom:16px;">이 브라우저에서 실행한 예측(최근 20건) 기준입니다.</p>
+                <div class="spinner-wrap" id="homeHourSpinner">
+                    <div class="spinner"></div>
+                </div>
+                <div id="homeHourRankList" class="d-none"></div>
+            </div>
+
+            <!-- Hold-out 실제값 vs 예측값 (v10 학습 산점도) -->
+            <div class="content-card">
+                <h3 style="margin-bottom:4px;">Hold-out 실제값 vs 예측값</h3>
+                <p class="text-muted small-text" style="margin-bottom:16px;" id="homeHoldoutPeriod">모델 정보 조회 중...</p>
+                <div class="spinner-wrap" id="homeHoldoutSpinner">
+                    <div class="spinner"></div>
+                </div>
+                <div class="chart-container d-none" id="homeHoldoutChartWrap" style="height:420px;">
+                    <canvas id="homeHoldoutChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 섹션 1: 통계 대시보드 -->
+        <section id="statsSection" class="tab-content">
             <h2 class="section-title"><i class="fa-solid fa-chart-column"></i> 통계 대시보드</h2>
 
             <!-- 통계 카드 3개 -->
@@ -753,6 +966,15 @@
                     <span class="badge-line2-v8" id="modelVerBadge">Version: v8</span>
                   </div>
 
+                  <!-- 모델 선택 드롭다운: 후보 모델별 성능을 비교해 볼 수 있습니다 -->
+                  <div class="d-flex align-center gap-2" style="margin-bottom:12px;">
+                    <label class="form-label" style="margin-bottom:0;white-space:nowrap;">비교할 모델</label>
+                    <select class="form-select" id="modelSelect" style="max-width:260px;">
+                        <option value="">불러오는 중...</option>
+                    </select>
+                    <span class="text-muted small-text" id="modelMetricsSourceLabel"></span>
+                  </div>
+
                   <!-- 1. 모델 기본 정보 표 -->
                   <table class="custom-ml-table mb-3">
                     <thead>
@@ -793,6 +1015,31 @@
                     </tbody>
                   </table>
                 </div>
+            <!-- 정류장별(10개 역) 이벤트·건의사항 현황 : 문제 있는 역을 한 번에 확인 -->
+            <div class="content-card" style="padding:0;">
+                <div style="padding:16px 20px;font-weight:800;font-size:15px;border-bottom:1px solid var(--border-color);">
+                    <i class="fa-solid fa-triangle-exclamation" style="color:var(--warning);margin-right:6px;"></i>등록된 정류장 현황
+                </div>
+                <div class="spinner-wrap" id="stationIssueSpinner">
+                    <div class="spinner"></div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table text-center">
+                        <thead>
+                        <tr>
+                            <th style="text-align:left;padding-left:20px;">정류장</th>
+                            <th>등록 이벤트</th>
+                            <th>건의사항</th>
+                            <th>미처리 건의</th>
+                            <th>상태</th>
+                        </tr>
+                        </thead>
+                        <tbody id="stationIssueBody">
+                        <!-- JS로 동적 렌더링 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
             <div class="stats-grid-2col">
                 <!-- 요일별 Bar Chart -->
@@ -832,31 +1079,7 @@
                 </div>
             </div>
 
-            <!-- 정류장별(10개 역) 이벤트·건의사항 현황 : 문제 있는 역을 한 번에 확인 -->
-            <div class="content-card" style="padding:0;">
-                <div style="padding:16px 20px;font-weight:800;font-size:15px;border-bottom:1px solid var(--border-color);">
-                    <i class="fa-solid fa-triangle-exclamation" style="color:var(--warning);margin-right:6px;"></i>등록된 정류장 현황
-                </div>
-                <div class="spinner-wrap" id="stationIssueSpinner">
-                    <div class="spinner"></div>
-                </div>
-                <div class="table-wrap">
-                    <table class="data-table text-center">
-                        <thead>
-                        <tr>
-                            <th style="text-align:left;padding-left:20px;">정류장</th>
-                            <th>등록 이벤트</th>
-                            <th>건의사항</th>
-                            <th>미처리 건의</th>
-                            <th>상태</th>
-                        </tr>
-                        </thead>
-                        <tbody id="stationIssueBody">
-                        <!-- JS로 동적 렌더링 -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+
         </section>
 
         <!-- 섹션 2: 회원 관리(기본 숨김) -->
@@ -870,7 +1093,12 @@
 
                 <!-- 회원 검색 -->
                 <div class="input-row" style="max-width:360px;margin-bottom:16px;">
-                    <input type="text" class="form-control" placeholder="이메일 또는 이름 검색" id="userSearchInput">
+                    <div class="search-input-wrap">
+                        <input type="text" class="form-control" placeholder="이메일 또는 이름 검색" id="userSearchInput">
+                        <button class="search-clear-btn" type="button" id="userSearchClearBtn" aria-label="검색어 지우기">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
                     <button class="btn btn-outline" type="button" id="userSearchBtn">검색</button>
                 </div>
 
@@ -920,6 +1148,17 @@
                     <span class="badge badge-info" id="eventTotalBadge">총 0개</span>
                 </div>
 
+                <!-- 이벤트 검색 -->
+                <div class="input-row" style="max-width:360px;margin-bottom:16px;">
+                    <div class="search-input-wrap">
+                        <input type="text" class="form-control" placeholder="제목, 정류장 또는 구분 검색" id="eventSearchInput">
+                        <button class="search-clear-btn" type="button" id="eventSearchClearBtn" aria-label="검색어 지우기">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <button class="btn btn-outline" type="button" id="eventSearchBtn">검색</button>
+                </div>
+
                 <!-- 로딩 스피너 -->
                 <div class="spinner-wrap d-none" id="eventSpinner">
                     <div class="spinner"></div>
@@ -938,7 +1177,6 @@
                             <th>정류장</th>
                             <th>구분</th>
                             <th>기간</th>
-                            <th>생성일</th>
                             <th>관리</th>
                         </tr>
                         </thead>
@@ -959,15 +1197,16 @@
                 <h2 class="section-title" style="margin-bottom:0;"><i class="fa-solid fa-comment-dots"></i> 회원 건의사항</h2>
                 <div class="d-flex align-center gap-2">
                     <span class="text-muted small-text" id="lastUpdatedTime">마지막 갱신: -</span>
-                    <button class="btn btn-outline btn-sm" id="btnRefreshMonitoring" onclick="fetchSuggestionsData()">
+                    <button class="btn btn-outline btn-sm" id="btnRefreshMonitoring">
                         <i class="fa-solid fa-arrows-rotate"></i>새로고침
                     </button>
                 </div>
             </div>
 
             <div class="content-card" style="padding:0;">
-                <div style="padding:16px 20px;font-weight:800;font-size:15px;border-bottom:1px solid var(--border-color);">
-                    회원 건의사항 목록
+                <div style="padding:16px 20px;font-weight:800;font-size:15px;border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
+                    <span>회원 건의사항 목록</span>
+                    <span class="badge badge-info" id="suggestionTotalBadge">총 0건</span>
                 </div>
                 <div class="table-wrap">
                     <table class="data-table text-center">
@@ -986,6 +1225,9 @@
                         </tbody>
                     </table>
                 </div>
+
+                <!-- Pagination -->
+                <ul class="pagination-bar" id="suggestionPagination"></ul>
             </div>
         </section>
 
@@ -1020,14 +1262,18 @@
                             <option value="신도림역">신도림역</option>
                         </select>
                     </div>
-                    <div class="grid-2" style="margin-bottom:14px;">
-                        <div>
-                            <label class="form-label">시작일</label>
-                            <input type="date" class="form-control" id="eventStartDate" required>
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">시작 일시</label>
+                        <div class="d-flex gap-2">
+                            <input type="date" class="form-control" id="eventStartDate" style="flex:1 1 55%;min-width:0;max-width:60%;" required>
+                            <input type="time" class="form-control" id="eventStartTime" value="00:00" style="flex:0 0 130px;min-width:130px;" required>
                         </div>
-                        <div>
-                            <label class="form-label">종료일</label>
-                            <input type="date" class="form-control" id="eventEndDate" required>
+                    </div>
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">종료 일시</label>
+                        <div class="d-flex gap-2">
+                            <input type="date" class="form-control" id="eventEndDate" style="flex:1 1 55%;min-width:0;max-width:60%;" required>
+                            <input type="time" class="form-control" id="eventEndTime" value="23:59" style="flex:0 0 130px;min-width:130px;" required>
                         </div>
                     </div>
                     <div>
@@ -1045,6 +1291,29 @@
             <div class="modal-foot">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="closeEventModal()">취소</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="saveEvent()">저장하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 예측에 활용되는 데이터 - 테이블별 컬럼 안내 모달 -->
+    <div class="modal-overlay" id="tableColumnsModal">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h6 id="tableColumnsModalTitle">테이블 컬럼 정보</h6>
+                <button type="button" class="modal-close-btn" onclick="closeTableColumnsModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body-pad">
+                <p class="text-muted small-text" id="tableColumnsModalDesc" style="margin:-6px 0 0;"></p>
+                <table class="custom-ml-table">
+                    <thead>
+                        <tr>
+                            <th>컬럼명</th>
+                            <th>타입</th>
+                            <th>설명</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableColumnsModalBody"></tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -1110,9 +1379,175 @@
         document.getElementById('addEventForm').reset();
     }
 
+    // ==========================================
+    // 예측에 활용되는 데이터: 테이블별 컬럼 안내 모달
+    // (models.py의 SQLAlchemy 모델 정의를 그대로 옮겨온 값)
+    // ==========================================
+    const TABLE_COLUMN_INFO = {
+        event: {
+            label: "event",
+            description: "역 주변 이벤트/공사/통제 정보",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "이벤트 고유 ID" },
+                { name: "station_id", type: "Integer (FK)", desc: "연관된 지하철역 ID" },
+                { name: "event_name", type: "String(255)", desc: "이벤트/행사명" },
+                { name: "district", type: "String(30), nullable", desc: "이벤트 구분(공연/시위/공사 등)" },
+                { name: "start_date", type: "DateTime", desc: "시작 일시" },
+                { name: "end_date", type: "DateTime, nullable", desc: "종료 일시" },
+                { name: "event_count", type: "Integer, default 1", desc: "이벤트 발생 횟수" },
+            ],
+        },
+        holidays: {
+            label: "holidays",
+            description: "공휴일 정보",
+            columns: [
+                { name: "holiday_date", type: "Date (PK)", desc: "공휴일 날짜" },
+                { name: "holiday_name", type: "String(50)", desc: "공휴일명" },
+            ],
+        },
+        subway_hourly: {
+            label: "subway_hourly",
+            description: "역별·시간대별 실측 승하차 인원(예측 타깃)",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "station_id", type: "Integer (FK)", desc: "지하철역 ID" },
+                { name: "use_date", type: "Date", desc: "이용 일자" },
+                { name: "hour", type: "Integer", desc: "시간대(0~23시)" },
+                { name: "passenger_count", type: "Integer", desc: "승하차 인원 수" },
+            ],
+        },
+        subway_population_processed: {
+            label: "subway_population_processed",
+            description: "역 주변 분기별 유동인구 통계",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "year / quarter", type: "Integer", desc: "기준 연도 / 분기" },
+                { name: "station_id", type: "Integer (FK)", desc: "지하철역 ID" },
+                { name: "total_population", type: "Integer", desc: "전체 유동인구" },
+                { name: "male_population / female_population", type: "Integer", desc: "성별 유동인구" },
+                { name: "age_10 ~ age_60_above", type: "Integer", desc: "연령대별 유동인구(10대~60대 이상)" },
+                { name: "population_00_06 ~ population_21_24", type: "Integer", desc: "시간대 구간별 유동인구" },
+                { name: "mon_population ~ sun_population", type: "Integer", desc: "요일별 유동인구" },
+            ],
+        },
+        subway_school_processed: {
+            label: "subway_school_processed",
+            description: "역 주변 학교 수 통계",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "station_id", type: "Integer (FK), unique", desc: "지하철역 ID(역당 1행)" },
+                { name: "elementary_count", type: "Integer, default 0", desc: "초등학교 수" },
+                { name: "middle_count", type: "Integer, default 0", desc: "중학교 수" },
+                { name: "high_count", type: "Integer, default 0", desc: "고등학교 수" },
+                { name: "university_count", type: "Integer, default 0", desc: "대학교 수" },
+                { name: "total_school_count", type: "Integer, default 0", desc: "전체 학교 수" },
+            ],
+        },
+        subway_station: {
+            label: "subway_station",
+            description: "지하철역 기본 정보",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "station_name", type: "String(60)", desc: "역 이름" },
+                { name: "line", type: "String(30)", desc: "호선" },
+                { name: "lat / lng", type: "Numeric(10,7)", desc: "위도 / 경도" },
+                { name: "created_at", type: "DateTime", desc: "등록 일시" },
+            ],
+        },
+        subway_store_processed: {
+            label: "subway_store_processed",
+            description: "역 주변 분기별 상권 매출 통계",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "year / quarter", type: "Integer", desc: "기준 연도 / 분기" },
+                { name: "station_id", type: "Integer (FK)", desc: "지하철역 ID" },
+                { name: "service_name", type: "String(50)", desc: "업종명" },
+                { name: "mon_sales ~ sun_sales", type: "Integer", desc: "요일별 매출" },
+                { name: "sales_00_06 ~ sales_21_24", type: "Integer", desc: "시간대 구간별 매출" },
+                { name: "weekday_sales / weekend_sales", type: "Integer", desc: "평일/주말 매출 합계" },
+            ],
+        },
+        suggestion: {
+            label: "suggestion",
+            description: "회원 건의사항",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "user_id", type: "Integer (FK)", desc: "작성한 회원 ID" },
+                { name: "station_id", type: "Integer (FK)", desc: "관련 지하철역 ID" },
+                { name: "content", type: "String(1000)", desc: "건의 내용" },
+                { name: "status", type: "String(20), default 처리중", desc: "처리 상태(처리중/처리완료)" },
+                { name: "created_at", type: "DateTime", desc: "작성 일시" },
+            ],
+        },
+        user: {
+            label: "user",
+            description: "회원 정보",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "email", type: "String(255), unique", desc: "이메일(로그인 ID)" },
+                { name: "hashed_password", type: "String(255)", desc: "암호화된 비밀번호" },
+                { name: "name", type: "String(50)", desc: "이름" },
+                { name: "role", type: "String(10), default user", desc: "권한(user/admin)" },
+                { name: "is_active", type: "Boolean, default true", desc: "계정 활성화 여부" },
+                { name: "last_login_at", type: "DateTime, nullable", desc: "마지막 로그인 일시" },
+                { name: "created_at", type: "DateTime", desc: "가입 일시" },
+            ],
+        },
+        weather_processed: {
+            label: "weather_processed",
+            description: "일자별 기상 정보",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "date", type: "Date, unique", desc: "기준 일자" },
+                { name: "temp", type: "Numeric(5,2), nullable", desc: "기온" },
+                { name: "rainfall", type: "Numeric(7,2), nullable", desc: "강수량" },
+                { name: "wind_speed", type: "Numeric(5,2), nullable", desc: "풍속" },
+                { name: "humid", type: "Numeric(5,2), nullable", desc: "습도" },
+                { name: "snowfall", type: "Numeric(7,2), nullable", desc: "적설량" },
+                { name: "year / month / day", type: "Integer", desc: "연 / 월 / 일" },
+                { name: "quarter", type: "Integer", desc: "분기" },
+            ],
+        },
+    };
+
+    function openTableColumnsModal(tableKey) {
+        const info = TABLE_COLUMN_INFO[tableKey];
+        if (!info) return;
+
+        document.getElementById("tableColumnsModalTitle").textContent = info.label;
+        document.getElementById("tableColumnsModalDesc").textContent = info.description || "";
+
+        const body = document.getElementById("tableColumnsModalBody");
+        body.innerHTML = info.columns.map(col => `
+            <tr>
+                <td><code>${col.name}</code></td>
+                <td>${col.type}</td>
+                <td>${col.desc}</td>
+            </tr>
+        `).join("");
+
+        document.getElementById("tableColumnsModal").classList.add("open");
+    }
+
+    function closeTableColumnsModal() {
+        document.getElementById("tableColumnsModal").classList.remove("open");
+    }
+
     document.getElementById('logoutBtn').addEventListener('click', () => {
-        // 로그아웃 처리 로직 (기존 admin1 동작 연동 지점)
-        if (typeof logout === 'function') logout();
+        // 로그아웃 처리: 기존 프로젝트에 공용 logout() 함수가 있다면 그것을 우선 사용
+        if (typeof logout === 'function') {
+            logout();
+            return;
+        }
+
+        // 공용 함수가 없을 경우를 대비한 기본 로그아웃 처리
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user_role');
+        localStorage.removeItem('user_id');
+        localStorage.removeItem('user_name');
+
+        // 비로그인 상태로 사용자 화면(메인)으로 이동
+        location.href = '/';
     });
 
     const USER_PAGE_SIZE = 15;
@@ -1122,6 +1557,28 @@
     let currentUserPage = 1;
     let currentReservationPage = 1;
 
+    // 검색창 X(지우기) 버튼 공통 처리
+    // - 입력값이 있을 때만 X 버튼을 보여주고, 클릭하면 입력값을 비운 뒤 onClear 콜백(재검색 등)을 실행
+    function setupSearchClear(inputId, clearBtnId, onClear) {
+        const input = document.getElementById(inputId);
+        const clearBtn = document.getElementById(clearBtnId);
+        if (!input || !clearBtn) return;
+
+        const toggleClearBtn = () => {
+            clearBtn.classList.toggle("show", input.value.length > 0);
+        };
+
+        toggleClearBtn();
+        input.addEventListener("input", toggleClearBtn);
+
+        clearBtn.addEventListener("click", () => {
+            input.value = "";
+            toggleClearBtn();
+            input.focus();
+            if (typeof onClear === "function") onClear();
+        });
+    }
+
     // 회원 검색 입력 연동
     document.getElementById("userSearchBtn").addEventListener("click", () => {
         userSearchKeyword = document.getElementById("userSearchInput").value.trim();
@@ -1129,6 +1586,10 @@
     });
     document.getElementById("userSearchInput").addEventListener("keydown", (e) => {
         if (e.key === "Enter") document.getElementById("userSearchBtn").click();
+    });
+    setupSearchClear("userSearchInput", "userSearchClearBtn", () => {
+        userSearchKeyword = "";
+        loadUsers(1, userSearchKeyword);
     });
 
     // 이벤트 검색 입력 연동
@@ -1145,6 +1606,11 @@
             if (e.key === "Enter") searchBtn.click();
         });
     }
+
+    setupSearchClear("eventSearchInput", "eventSearchClearBtn", () => {
+        eventSearchKeyword = "";
+        loadEvents(1, eventSearchKeyword);
+    });
 
     async function apiGet(url) {
         const response = await fetch(url, {
@@ -1170,28 +1636,40 @@
         container.innerHTML = "";
         return;
     }
-    let html = '<ul class="pagination justify-content-center">';
-    // 이전 버튼
+    // 주의: 컨테이너 자체가 이미 <ul class="pagination-bar">(display:flex)이므로
+    // 그 안에 또 <ul>을 중첩하면 안 됩니다. 중첩된 <ul>은 잘못된 마크업이라
+    // 브라우저가 이를 보정하면서 페이지 번호가 하단에 세로로 쌓이는 문제가 있었습니다.
+    // <li> 버튼들을 컨테이너의 직계 자식으로 두어 가로로 한 줄에 배치되도록 수정합니다.
+
+    // 페이지 번호가 너무 많아지지 않도록 10개 단위로 묶어서 보여줍니다.
+    // 예: 1~10페이지 그룹, 11~20페이지 그룹 ...
+    // "이전"/"다음" 버튼은 그룹 단위(10페이지씩)로 이동합니다.
+    const PAGE_WINDOW_SIZE = 10;
+    const groupIndex = Math.floor((currentPage - 1) / PAGE_WINDOW_SIZE);
+    const startPage = groupIndex * PAGE_WINDOW_SIZE + 1;
+    const endPage = Math.min(startPage + PAGE_WINDOW_SIZE - 1, totalPages);
+
+    let html = "";
+    // 이전 그룹 버튼 (현재 그룹의 시작 페이지 바로 앞으로 이동)
     html += `
-        <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
-            <button class="page-link" onclick="(${onPageChange})(${currentPage - 1})">이전</button>
+        <li class="page-item">
+            <button type="button" ${startPage === 1 ? "disabled" : ""} onclick="(${onPageChange})(${startPage - 1})">이전</button>
         </li>
     `;
-    // 페이지 번호 버튼
-    for (let i = 1; i <= totalPages; i++) {
+    // 페이지 번호 버튼 (현재 그룹에 해당하는 페이지만 표시)
+    for (let i = startPage; i <= endPage; i++) {
         html += `
-            <li class="page-item ${i === currentPage ? 'active' : ''}">
-                <button class="page-link" onclick="(${onPageChange})(${i})">${i}</button>
+            <li class="page-item">
+                <button type="button" class="${i === currentPage ? "active" : ""}" onclick="(${onPageChange})(${i})">${i}</button>
             </li>
         `;
     }
-    // 다음 버튼
+    // 다음 그룹 버튼 (현재 그룹의 마지막 페이지 바로 다음으로 이동)
     html += `
-        <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
-            <button class="page-link" onclick="(${onPageChange})(${currentPage + 1})">다음</button>
+        <li class="page-item">
+            <button type="button" ${endPage === totalPages ? "disabled" : ""} onclick="(${onPageChange})(${endPage + 1})">다음</button>
         </li>
     `;
-    html += '</ul>';
     container.innerHTML = html;
     }
     function fmtDate(dateString) {
@@ -1229,49 +1707,8 @@
         }
     }
 
-    // 모델 성능 평가 데이터 로드 및 렌더링
-    async function loadModelPerformance() {
-        try {
-            // 백엔드 API 호출 (API 경로는 서버 설정에 맞게 변경)
-            const data = await apiGet('/admin/stats/model-performance');
-
-            // 1. 모델 정보 표 갱신
-            document.getElementById('modelName').textContent = data.model_name || 'RandomForest';
-            document.getElementById('modelVersion').textContent = data.version || 'v8';
-            document.getElementById('modelVerBadge').textContent = `Version: ${data.version || 'v8'}`;
-            document.getElementById('modelTrain').textContent = data.train_period || '2022~2024';
-            document.getElementById('modelTest').textContent = data.test_period || '2025 Hold-out';
-
-            // 2. 평가지표 표 갱신
-            document.getElementById('valRMSLE').textContent = data.rmsle !== undefined ? data.rmsle.toFixed(4) : '-';
-            document.getElementById('valRMSE').textContent = data.rmse !== undefined ? data.rmse.toFixed(2) : '-';
-            document.getElementById('valMAE').textContent = data.mae !== undefined ? data.mae.toFixed(2) : '-';
-            document.getElementById('valR2').textContent = data.r2 !== undefined ? data.r2.toFixed(4) : '-';
-
-            // 3. R² 기준 정확도 퍼센트 계산 (R²가 0.85일 경우 85%)
-            let accuracyPct = 0;
-            if (data.r2 !== undefined && data.r2 !== null) {
-                accuracyPct = Math.max(0, Math.min(100, (data.r2 * 100))).toFixed(1);
-            }
-
-            // 게이지 바 애니메이션 적용
-            const progressBar = document.getElementById('accuracyProgressBar');
-            const percentageText = document.getElementById('accuracyPercentage');
-
-            percentageText.textContent = `${accuracyPct}%`;
-            progressBar.style.width = `${accuracyPct}%`;
-            progressBar.setAttribute('aria-valuenow', accuracyPct);
-            progressBar.textContent = `${accuracyPct}%`;
-
-        } catch (e) {
-            console.error("모델 성능 데이터 로드 실패:", e);
-        }
-    }
-
-    // 페이지 로드 시 실행
-    document.addEventListener('DOMContentLoaded', () => {
-        loadModelPerformance();
-    });
+    // 모델 성능 평가 데이터 로드 및 렌더링은 loadModelPerformance()에서 처리합니다.
+    // (드롭다운으로 모델을 선택할 수 있는 버전은 아래쪽에 정의되어 있습니다)
 
     // 공통 막대그래프 렌더링 (요일별/시간대별/월별에서 재사용)
     function renderBarChart(canvasId, prevInstance, labels, values, color, datasetLabel) {
@@ -1301,6 +1738,157 @@
                 scales: {
                     y: { beginAtZero: true, grid: { color: "#EEF1F4" } },
                     x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // 가로형 막대그래프 렌더링 (역별 예측 횟수처럼 라벨이 길거나, 항목 수가 고정된 목록을 항상 표시할 때 사용)
+    function renderHorizontalBarChart(canvasId, prevInstance, labels, values, color, datasetLabel) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return prevInstance;
+        if (prevInstance) prevInstance.destroy();
+
+        return new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [{
+                    label: datasetLabel,
+                    data: values,
+                    backgroundColor: color,
+                    borderRadius: 6,
+                    maxBarThickness: 24
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: (ctx) => `${datasetLabel}: ${ctx.formattedValue}` } }
+                },
+                scales: {
+                    x: { beginAtZero: true, grid: { color: "#EEF1F4" }, ticks: { precision: 0 } },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // 공통 산점도(스캐터) 렌더링 - 홈 화면의 월별 이용률처럼 바 형태 대신 산점도로 보여줄 때 사용
+    function renderDistributionChart(canvasId, prevInstance, labels, values, color, datasetLabel) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return prevInstance;
+        if (prevInstance) prevInstance.destroy();
+
+        const points = values.map((v, i) => ({ x: i, y: v }));
+
+        return new Chart(canvas, {
+            type: "scatter",
+            data: {
+                datasets: [{
+                    label: datasetLabel,
+                    data: points,
+                    backgroundColor: color,
+                    borderColor: color,
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    pointBorderWidth: 1.5,
+                    pointBorderColor: "#fff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: (items) => labels[items[0].raw.x] ?? "",
+                            label: (ctx) => `${datasetLabel}: ${ctx.raw.y}`
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: "#EEF1F4" } },
+                    x: {
+                        type: "linear",
+                        min: -0.5,
+                        max: labels.length - 0.5,
+                        grid: { display: false },
+                        ticks: {
+                            stepSize: 1,
+                            callback: (val) => labels[val] ?? ""
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Hold-out 실제값 vs 예측값 산점도 렌더링 (v10 노트북의 matplotlib 그래프를 Chart.js로 재현)
+    // points: [{ actual, prediction }, ...], maxValue: 대각선(y=x) 기준선을 그릴 최대값
+    function renderHoldoutScatterChart(canvasId, prevInstance, points, maxValue) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return prevInstance;
+        if (prevInstance) prevInstance.destroy();
+
+        const scatterData = points.map(p => ({ x: p.actual, y: p.prediction }));
+        const diagonalData = [{ x: 0, y: 0 }, { x: maxValue, y: maxValue }];
+
+        return new Chart(canvas, {
+            data: {
+                datasets: [
+                    {
+                        type: "scatter",
+                        label: "실제값 vs 예측값",
+                        data: scatterData,
+                        backgroundColor: "rgba(49, 130, 246, 0.35)",
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        type: "line",
+                        label: "y = x 기준선",
+                        data: diagonalData,
+                        borderColor: "#FF5A5F",
+                        borderDash: [6, 4],
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        labels: { filter: (item) => item.text === "y = x 기준선" }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ctx.datasetIndex === 0
+                                ? `실제 ${Math.round(ctx.raw.x).toLocaleString()} / 예측 ${Math.round(ctx.raw.y).toLocaleString()}`
+                                : "y = x 기준선"
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: "linear",
+                        title: { display: true, text: "실제 승하차 인원" },
+                        grid: { color: "#EEF1F4" }
+                    },
+                    y: {
+                        type: "linear",
+                        beginAtZero: true,
+                        title: { display: true, text: "예측 승하차 인원" },
+                        grid: { color: "#EEF1F4" }
+                    }
                 }
             }
         });
@@ -1423,6 +2011,163 @@
         loadHourlyChart();
         loadMonthlyChart();
         loadStationIssues();
+    }
+
+    // ==========================================
+    // 관리자 홈: 예측 통계 (예측 실행 건수 / 역별 예측 횟수 / 시간대별 예측 순위)
+    // ==========================================
+    let homeStationChartInstance = null;
+
+    // 정류장별 현황 표(get_station_issues)와 동일한 대상 역 목록 - 항상 이 순서로 모두 표시
+    const HOME_TARGET_STATIONS = [
+        "잠실역", "홍대입구역", "강남역", "구로디지털단지역", "신림역",
+        "삼성역", "성수역", "선릉역", "을지로입구역", "신도림역",
+    ];
+
+    function loadHomePredictionStats() {
+        const stationSpinner = document.querySelector("#homeStationSpinner");
+        const stationWrap = document.querySelector("#homeStationChartWrap");
+        const hourSpinner = document.querySelector("#homeHourSpinner");
+        const hourList = document.querySelector("#homeHourRankList");
+
+        try {
+            // predict.html에서 예측 실행 시 localStorage("prediction_history")에 저장해 둔 기록을 그대로 집계
+            // (predict.html 기준 최근 20건까지만 보관되므로, 이 브라우저에서 최근 실행한 예측 범위 내의 통계입니다)
+            const history = JSON.parse(localStorage.getItem("prediction_history") || "[]");
+
+            const totalEl = document.querySelector("#homeTotalPredictions");
+            if (totalEl) totalEl.textContent = `${history.length.toLocaleString()}건`;
+
+            // 역별 예측 횟수 집계 - 예측 기록이 없는 역도 0건으로 항상 표시
+            const stationCounts = {};
+            history.forEach(item => {
+                const name = item.station_name || item.station || "-";
+                stationCounts[name] = (stationCounts[name] || 0) + 1;
+            });
+
+            const stationLabels = HOME_TARGET_STATIONS;
+            const stationValues = HOME_TARGET_STATIONS.map(name => stationCounts[name] || 0);
+
+            const topEntry = HOME_TARGET_STATIONS
+                .map(name => [name, stationCounts[name] || 0])
+                .sort((a, b) => b[1] - a[1])[0];
+
+            const topStationEl = document.querySelector("#homeTopStation");
+            if (topStationEl) topStationEl.textContent = (topEntry && topEntry[1] > 0) ? topEntry[0] : "-";
+
+            if (stationWrap) {
+                stationWrap.classList.remove("d-none");
+                stationWrap.innerHTML = `<canvas id="homeStationChart"></canvas>`;
+                // 10개 역을 가로 막대로 모두 보여줘야 하므로, 항목 수에 맞춰 세로 공간을 넉넉히 확보
+                stationWrap.style.height = `${Math.max(280, stationLabels.length * 34)}px`;
+                homeStationChartInstance = renderHorizontalBarChart(
+                    "homeStationChart", homeStationChartInstance,
+                    stationLabels, stationValues, "#00A84D", "예측 횟수"
+                );
+            }
+
+            // 시간대별 예측 횟수 집계 (많은 순)
+            const hourCounts = {};
+            history.forEach(item => {
+                const h = item.hour ?? item.target_hour;
+                if (h === undefined || h === null) return;
+                const label = `${String(h).padStart(2, "0")}시`;
+                hourCounts[label] = (hourCounts[label] || 0) + 1;
+            });
+            const hourRanking = Object.entries(hourCounts)
+                .map(([hour, count]) => ({ hour, count }))
+                .sort((a, b) => b.count - a.count);
+
+            const topHourEl = document.querySelector("#homeTopHour");
+            if (topHourEl) topHourEl.textContent = hourRanking[0]?.hour ?? "-";
+
+            if (hourList) {
+                hourList.classList.remove("d-none");
+                if (hourRanking.length === 0) {
+                    hourList.innerHTML = `<p class="text-muted small-text">아직 예측 기록이 없습니다.</p>`;
+                } else {
+                    const maxCount = Math.max(...hourRanking.map(h => h.count || 0), 1);
+                    hourList.innerHTML = hourRanking.map((item, idx) => `
+                        <div class="hour-rank-item">
+                            <div class="hour-rank-badge">${idx + 1}</div>
+                            <div class="hour-rank-time">${item.hour}</div>
+                            <div class="hour-rank-bar-track">
+                                <div class="hour-rank-bar-fill" style="width:${((item.count || 0) / maxCount * 100).toFixed(0)}%;"></div>
+                            </div>
+                            <div class="hour-rank-count">${(item.count || 0).toLocaleString()}회</div>
+                        </div>
+                    `).join("");
+                }
+            }
+        } catch (e) {
+            console.error("예측 통계 로드 에러:", e);
+            if (stationWrap) {
+                stationWrap.classList.remove("d-none");
+                stationWrap.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+            }
+            if (hourList) {
+                hourList.classList.remove("d-none");
+                hourList.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+            }
+        } finally {
+            if (stationSpinner) stationSpinner.classList.add("d-none");
+            if (hourSpinner) hourSpinner.classList.add("d-none");
+        }
+    }
+
+    // ==========================================
+    // 관리자 홈: 서비스 현황 (활용 모델 / 정확도) - 예측 가능 역 수, 활용 데이터는 고정 값
+    // ==========================================
+    async function loadHomeServiceStatus() {
+        try {
+            // GET /admin/stats/model-performance → 현재 서비스에 적용 중인 모델 정보 재사용
+            const data = await apiGet("/admin/stats/model-performance");
+
+            const nameEl = document.querySelector("#homeModelName");
+            if (nameEl) nameEl.textContent = data.model_name || "-";
+
+            const accEl = document.querySelector("#homeModelAccuracy");
+            if (accEl) {
+                accEl.textContent = (data.r2 !== undefined && data.r2 !== null)
+                    ? `${(data.r2 * 100).toFixed(1)}%`
+                    : "-";
+            }
+        } catch (e) {
+            console.error("서비스 현황 로드 에러:", e);
+        }
+    }
+
+    // 관리자 홈: Hold-out 실제값 vs 예측값 (v10 학습 시 저장한 산점도 데이터를 그대로 표시)
+    let homeHoldoutChartInstance = null;
+    async function loadHomeHoldoutChart() {
+        const spinner = document.querySelector("#homeHoldoutSpinner");
+        const wrap = document.querySelector("#homeHoldoutChartWrap");
+        const periodEl = document.querySelector("#homeHoldoutPeriod");
+        try {
+            const data = await apiGet("/admin/stats/holdout-scatter");
+            if (periodEl) {
+                periodEl.textContent =
+                    `${data.structure} (${data.version}) · Hold-out ${data.total_points.toLocaleString()}건 중 ${data.sampled_points.toLocaleString()}건 표시`;
+            }
+            if (wrap) wrap.classList.remove("d-none");
+            homeHoldoutChartInstance = renderHoldoutScatterChart("homeHoldoutChart", homeHoldoutChartInstance, data.points, data.max_value);
+        } catch (e) {
+            console.error("홈 Hold-out 산점도 로드 에러:", e);
+            if (periodEl) periodEl.textContent = "";
+            if (wrap) {
+                wrap.classList.remove("d-none");
+                wrap.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+            }
+        } finally {
+            if (spinner) spinner.classList.add("d-none");
+        }
+    }
+
+    // 관리자 홈 진입 시 한 번에 로드
+    function loadHomeSection() {
+        loadHomePredictionStats();
+        loadHomeServiceStatus();
+        loadHomeHoldoutChart();
     }
 
     // 회원 목록 로드(검색 포함) - MySQL 유저 테이블(GET /admin/users) 연동
@@ -1574,7 +2319,7 @@
             } else {
                 const tbody = document.querySelector("#eventTableBody");
                 if (tbody) {
-                    // HTML <thead> 컬럼(ID, 제목, 상태, 기간, 생성일, 관리)에 맞춰 <td> 생성
+                    // HTML <thead> 컬럼(ID, 제목, 상태, 기간, 관리)에 맞춰 <td> 생성
                     tbody.innerHTML = data.items.map(e => `
                         <tr>
                             <td class="text-muted">${e.id}</td>
@@ -1582,7 +2327,6 @@
                             <td><span class="badge badge-info">${e.station_name ?? "-"}</span></td>
                             <td><span class="badge badge-secondary">${e.event_type ?? "-"}</span></td>
                             <td class="small-text">${fmtDate(e.start_date)} ~ ${fmtDate(e.end_date)}</td>
-                            <td class="small-text">${fmtDate(e.created_at)}</td>
                             <td>
                                 <button class="btn btn-sm btn-outline-danger" onclick="deleteEvent(${e.id})">삭제</button>
                             </td>
@@ -1612,19 +2356,27 @@
         const titleEl = document.getElementById("eventTitle");
         const stationEl = document.getElementById("eventStation");
         const startDateEl = document.getElementById("eventStartDate");
+        const startTimeEl = document.getElementById("eventStartTime");
         const endDateEl = document.getElementById("eventEndDate");
+        const endTimeEl = document.getElementById("eventEndTime");
         const typeEl = document.getElementById("eventType");
 
         const title = titleEl ? titleEl.value.trim() : "";
         const station = stationEl ? stationEl.value : "";
         const startDate = startDateEl ? startDateEl.value : "";
+        const startTime = (startTimeEl && startTimeEl.value) ? startTimeEl.value : "00:00";
         const endDate = endDateEl ? endDateEl.value : "";
+        const endTime = (endTimeEl && endTimeEl.value) ? endTimeEl.value : "23:59";
         const type = typeEl ? typeEl.value : "";
 
         if (!title || !startDate || !endDate) {
             alert("제목과 이벤트 기간은 필수 입력 사항입니다.");
             return;
         }
+
+        // 날짜 + 시간을 합쳐 "YYYY-MM-DDTHH:MM" 형식의 일시 문자열로 전송
+        const startDateTime = `${startDate}T${startTime}`;
+        const endDateTime = `${endDate}T${endTime}`;
 
         const saveBtn = document.querySelector("#addEventModal .btn-primary");
         if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "저장 중..."; }
@@ -1633,8 +2385,8 @@
             await apiPost("/admin/events", {
                 title,
                 station,
-                start_date: startDate,
-                end_date: endDate,
+                start_date: startDateTime,
+                end_date: endDateTime,
                 type
             });
 
@@ -1677,7 +2429,12 @@
                 </button>`;
     }
 
-    async function fetchSuggestionsData() {
+    const SUGGESTION_PAGE_SIZE = 15;
+    let currentSuggestionPage = 1;
+
+    async function fetchSuggestionsData(page = 1) {
+        currentSuggestionPage = page;
+
         const btn = document.querySelector("#btnRefreshMonitoring");
         if (btn) {
             btn.disabled = true;
@@ -1686,8 +2443,11 @@
 
         try {
             // GET /admin/suggestions → MySQL 유저 건의사항 테이블 조회 (mypage.html에서 등록된 데이터)
-            const data = await apiGet("/admin/suggestions");
-            const items = data.items || data || [];
+            const data = await apiGet(`/admin/suggestions?page=${page}&size=${SUGGESTION_PAGE_SIZE}`);
+            const items = data.items || [];
+
+            const badge = document.querySelector("#suggestionTotalBadge");
+            if (badge) badge.textContent = `총 ${data.total ?? items.length}건`;
 
             const tbody = document.getElementById("monitoringTableBody");
             if (tbody) {
@@ -1706,6 +2466,8 @@
                     `).join("");
                 }
             }
+
+            renderPagination("suggestionPagination", data.total ?? items.length, page, SUGGESTION_PAGE_SIZE, p => fetchSuggestionsData(p));
 
             const timeElem = document.querySelector("#lastUpdatedTime");
             if (timeElem) {
@@ -1732,7 +2494,7 @@
         try {
             // PATCH /admin/suggestions/:id → MySQL 유저 건의사항 테이블 status 컬럼 업데이트
             await apiPatch(`/admin/suggestions/${id}`, { status: nextStatus });
-            fetchSuggestionsData();
+            fetchSuggestionsData(currentSuggestionPage);
         } catch (e) {
             alert(`상태 변경 실패: ${e.message}`);
         }
@@ -1744,45 +2506,88 @@
         // 2. 새로고침 버튼 클릭 이벤트 연결
         const btnRefresh = document.querySelector("#btnRefreshMonitoring");
         if (btnRefresh) {
-            btnRefresh.addEventListener("click", fetchSuggestionsData);
+            btnRefresh.addEventListener("click", () => fetchSuggestionsData(currentSuggestionPage));
         }
     });
 
-    async function loadModelPerformance() {
-        try {
-            const data = await apiGet('/admin/stats/model-performance');
+    // 모델 선택 드롭다운이 이미 채워졌는지 여부 (최초 1회만 옵션을 채웁니다)
+    let modelSelectPopulated = false;
 
-            // 1. 모델 기본 정보 바인딩
-            document.getElementById('modelName').textContent = data.model_name || 'RandomForest';
-            document.getElementById('modelVersion').textContent = data.version || 'v8';
-            document.getElementById('modelVerBadge').textContent = `Version: ${data.version || 'v8'}`;
+    async function loadModelPerformance(modelName) {
+        try {
+            const url = modelName
+                ? `/admin/stats/model-performance?model=${encodeURIComponent(modelName)}`
+                : '/admin/stats/model-performance';
+
+            const data = await apiGet(url);
+
+            // 1. 드롭다운 목록 생성 (최초 1회)
+            const selectEl = document.getElementById('modelSelect');
+            if (selectEl) {
+                if (!modelSelectPopulated && Array.isArray(data.available_models) && data.available_models.length > 0) {
+                    selectEl.innerHTML = data.available_models.map(name => {
+                        const isBest = (name === data.best_model_name);
+                        return `<option value="${name}">${name} ${isBest ? '(최종 선택)' : ''}</option>`;
+                    }).join('');
+                    modelSelectPopulated = true;
+                }
+                if (data.model_name) selectEl.value = data.model_name;
+            }
+
+            // 2. 출처 라벨 표시
+            const sourceLabelEl = document.getElementById('modelMetricsSourceLabel');
+            if (sourceLabelEl) {
+                if (data.metrics_source === 'holdout') {
+                    sourceLabelEl.textContent = '(2025 Hold-out 최종 평가)';
+                } else if (data.metrics_source === 'validation') {
+                    sourceLabelEl.textContent = '(2024 Validation 평가)';
+                } else {
+                    sourceLabelEl.textContent = '';
+                }
+            }
+
+            // 3. 모델 정보 표 데이터 반영
+            document.getElementById('modelName').textContent = data.model_name || '-';
+            document.getElementById('modelVersion').textContent = data.version || 'v9';
+            document.getElementById('modelVerBadge').textContent = `Version: ${data.version || 'v9'}`;
             document.getElementById('modelTrain').textContent = data.train_period || '2022~2024';
             document.getElementById('modelTest').textContent = data.test_period || '2025 Hold-out';
 
-            // 2. 성능 지표 표 바인딩
+            // 4. 수치 평가 지표 반영
             document.getElementById('valRMSLE').textContent = data.rmsle !== undefined ? data.rmsle.toFixed(4) : '-';
             document.getElementById('valRMSE').textContent = data.rmse !== undefined ? data.rmse.toFixed(2) : '-';
             document.getElementById('valMAE').textContent = data.mae !== undefined ? data.mae.toFixed(2) : '-';
             document.getElementById('valR2').textContent = data.r2 !== undefined ? data.r2.toFixed(4) : '-';
 
-            // 3. R² 기준 정확도 게이지 바 계산
+            // 5. R² 기반 정확도 퍼센트 게이지바 애니메이션 적용
             let accuracyPct = 0;
             if (data.r2 !== undefined && data.r2 !== null) {
                 accuracyPct = Math.max(0, Math.min(100, (data.r2 * 100))).toFixed(1);
             }
 
-            // 게이지 요소 바인딩 및 애니메이션 효과
             const progressBar = document.getElementById('accuracyProgressBar');
             const percentageText = document.getElementById('accuracyPercentage');
 
-            percentageText.textContent = `${accuracyPct}%`;
-            progressBar.style.width = `${accuracyPct}%`;
-            progressBar.textContent = `${accuracyPct}%`;
+            if (percentageText) percentageText.textContent = `${accuracyPct}%`;
+            if (progressBar) {
+                progressBar.style.width = `${accuracyPct}%`;
+                progressBar.textContent = `${accuracyPct}%`;
+            }
 
         } catch (e) {
             console.error("모델 성능 데이터 로드 실패:", e);
         }
     }
+
+    // 드롭다운에서 모델을 바꾸면 해당 모델 지표로 다시 로드
+    document.addEventListener('DOMContentLoaded', () => {
+        const selectEl = document.getElementById('modelSelect');
+        if (selectEl) {
+            selectEl.addEventListener('change', () => {
+                if (selectEl.value) loadModelPerformance(selectEl.value);
+            });
+        }
+    });
 
     // DOM 준비 완료 시 로드
     document.addEventListener('DOMContentLoaded', () => {
@@ -1794,7 +2599,7 @@
     // 4. 섹션 전환 (showSection)
     // ==========================================
     function showSection(name, el) {
-        ["statsSection", "usersSection", "reservationsSection", "monitoringSection"].forEach(id => {
+        ["homeSection", "statsSection", "usersSection", "reservationsSection", "monitoringSection"].forEach(id => {
             const sec = document.getElementById(id);
             if (sec) sec.classList.remove("active");
         });
@@ -1802,15 +2607,17 @@
         const targetSec = document.getElementById(`${name}Section`);
         if (targetSec) targetSec.classList.add("active");
 
+        // 상단 메뉴 활성 표시 갱신 (관리자 홈은 상단 메뉴에 없으므로 전부 비활성 처리)
         document.querySelectorAll("#navMenu .nav-item").forEach(li => li.classList.remove("active"));
         if (el) el.closest(".nav-item")?.classList.add("active");
 
-        const names = { stats: "통계 대시보드", users: "회원 관리", reservations: "이벤트 관리", monitoring: "회원 건의사항" };
+        const names = { home: "관리자 홈", stats: "통계 대시보드", users: "회원 관리", reservations: "이벤트 관리", monitoring: "회원 건의사항" };
         const breadcrumb = document.querySelector("#breadcrumbCurrent");
         if (breadcrumb) breadcrumb.textContent = names[name] || name;
 
         closeMobileMenu();
 
+        if (name === "home") loadHomeSection();
         if (name === "stats") loadStatsSection();
         if (name === "users") loadUsers(1);
         if (name === "reservations") loadEvents(1);
@@ -1818,8 +2625,8 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-        // 초기 진입 탭(통계 대시보드) 데이터 로드
-        loadStatsSection();
+        // 초기 진입 화면: 관리자 홈
+        showSection("home");
     });
 </script>
 

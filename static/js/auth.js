@@ -85,9 +85,9 @@ loginForm?.addEventListener("submit", async event => {
     const payload = decodeJwtPayload(data.access_token);
 
     localStorage.setItem("access_token", data.access_token);
-    localStorage.setItem("user_role", payload.role || data.role || "user");
-    localStorage.setItem("user_name", data.name || email.split("@")[0]);
-    localStorage.setItem("user_email", data.email || email);
+    localStorage.setItem("user_name", data.name);
+    localStorage.setItem("user_email", data.email);
+    localStorage.setItem("user_role", data.role || "user");
 
     location.href =
       (payload.role || data.role) === "admin" ? "/admin" : "/mypage";

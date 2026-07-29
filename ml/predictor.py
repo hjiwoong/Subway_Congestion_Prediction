@@ -156,6 +156,7 @@ def predict_passenger_counts(
         raise RuntimeError(
             "모델 예측 중 오류가 발생했습니다."
         ) from error
+    predictions = np.expm1(predictions)
 
     predictions = np.asarray(
         predictions,

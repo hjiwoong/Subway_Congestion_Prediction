@@ -54,7 +54,24 @@
     .favorite-item strong{font-size:14px;color:var(--navy)}
     .favorite-item small{display:block;color:var(--muted);margin-top:4px}
     .favorite-remove{border:0;background:transparent;color:#bdc8d3}
+    .favorite-controls{display:flex;align-items:center;gap:9px}
+    .favorite-controls select{min-width:180px;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 11px;background:#fff}
+    .favorite-add{height:40px;border:0;border-radius:10px;background:var(--green);color:#fff;padding:0 15px;font-size:12px;font-weight:900}
+    .favorite-add:disabled{opacity:.65}
 
+    .my-suggestion-list{margin-bottom:18px}
+    .my-suggestion-item{border:1px solid var(--line);border-radius:14px;padding:17px;background:#fbfdfc}
+    .my-suggestion-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+    .my-suggestion-station{display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:11px;font-weight:900}
+    .suggestion-status{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:900}
+    .suggestion-status-received{background:#e7f1ff;color:#1971c2}
+    .suggestion-status-reviewing{background:#fff4d8;color:#a66b00}
+    .suggestion-status-completed{background:#e9f8f0;color:#00853d}
+    .my-suggestion-title{display:block;color:var(--navy);font-size:15px;margin-bottom:7px}
+    .my-suggestion-content{margin:0;color:#52606d;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+    .my-suggestion-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+    .my-suggestion-meta span{display:flex;align-items:center;gap:5px}
+    .suggestion-empty{padding:28px 18px}
     .suggestion-form textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:14px;resize:vertical}
     .suggestion-form textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 .2rem rgba(0,168,77,.1)}
     .suggestion-row{display:grid;grid-template-columns:180px 1fr auto;gap:10px;margin-top:11px}
@@ -64,7 +81,7 @@
     .notice.show{display:block}.notice.success{background:var(--green-soft);color:var(--green-dark)}.notice.error{background:#fff0f0;color:#c92a2a}
 
     @media(max-width:900px){.mypage-grid{grid-template-columns:1fr}.profile-card{position:static}.summary-grid{grid-template-columns:1fr 1fr 1fr}}
-    @media(max-width:650px){.mypage-main{padding-top:34px}.mypage-head{align-items:flex-start;flex-direction:column;gap:8px}.summary-grid,.favorite-grid{grid-template-columns:1fr}.history-item{grid-template-columns:1fr 1fr}.history-delete{grid-column:2;justify-self:end}.suggestion-row{grid-template-columns:1fr}.suggestion-submit{height:44px}}
+    @media(max-width:650px){.mypage-main{padding-top:34px}.section-card-head{align-items:flex-start;gap:12px;flex-direction:column}.favorite-controls{width:100%}.favorite-controls select{flex:1;min-width:0}.mypage-head{align-items:flex-start;flex-direction:column;gap:8px}.summary-grid,.favorite-grid{grid-template-columns:1fr}.history-item{grid-template-columns:1fr 1fr}.history-delete{grid-column:2;justify-self:end}.suggestion-row{grid-template-columns:1fr}.suggestion-submit{height:44px}}
   </style>
 </head>
 <body>
@@ -126,15 +143,29 @@
         <section class="mypage-card section-card">
           <div class="section-card-head">
             <h3><i class="bi bi-star"></i> 관심 역</h3>
-            <a href="/predict">예측 페이지에서 추가</a>
+            <div class="favorite-controls">
+              <select id="favoriteStationSelect" aria-label="관심 역 선택">
+                <option value="">역 선택</option>
+              </select>
+              <button type="button" class="favorite-add" id="addFavoriteBtn">추가</button>
+            </div>
           </div>
           <div id="favoriteContainer"></div>
+          <div class="notice" id="favoriteNotice"></div>
         </section>
 
         <section class="mypage-card section-card">
           <div class="section-card-head">
             <h3><i class="bi bi-chat-square-text"></i> 서비스 건의사항</h3>
           </div>
+
+          <div class="my-suggestion-list" id="mySuggestionContainer">
+            <div class="empty-box suggestion-empty">
+              <i class="bi bi-chat-square-text"></i>
+              <strong>건의사항을 불러오는 중입니다.</strong>
+            </div>
+          </div>
+
           <form class="suggestion-form" id="suggestionForm">
             <textarea id="suggestionContent" maxlength="1000" placeholder="혼잡도 서비스에 대한 의견이나 개선사항을 작성해 주세요." required></textarea>
             <div class="suggestion-row">

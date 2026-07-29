@@ -4,6 +4,7 @@ const TARGET_STATIONS = [
 ];
 const token = localStorage.getItem("access_token");
 let mySuggestions = [];
+let favoriteStations = [];
 
 if (!token) {
   alert("로그인이 필요한 페이지입니다.");
@@ -32,24 +33,33 @@ const user = {
   role: localStorage.getItem("user_role") || "user"
 };
 
-document.getElementById("profileName").textContent = user.name;
-document.getElementById("profileEmail").textContent = user.email;
-document.getElementById("profileRole").textContent = user.role === "admin" ? "관리자" : "일반회원";
+function renderProfile() {
+  document.getElementById("profileName").textContent = user.name;
+  document.getElementById("profileEmail").textContent = user.email;
+  document.getElementById("profileRole").textContent =
+    user.role === "admin" ? "관리자" : "일반회원";
+}
+
+renderProfile();
 
 const stationSelect = document.getElementById("suggestionStation");
 stationSelect.innerHTML += TARGET_STATIONS.map(name =>
   `<option value="${name}">${name}</option>`
 ).join("");
 
+const favoriteStationSelect = document.getElementById("favoriteStationSelect");
+favoriteStationSelect.innerHTML += TARGET_STATIONS.map(name =>
+  `<option value="${name}">${name}</option>`
+).join("");
+
 function renderCounts() {
   const history = getJson("prediction_history");
-  const favorites = getJson("favorite_stations");
 
   document.getElementById("profileHistoryCount").textContent =
     `${history.length}건`;
 
   document.getElementById("profileFavoriteCount").textContent =
-    `${favorites.length}개`;
+    `${favoriteStations.length}개`;
 
   document.getElementById("profileSuggestionCount").textContent =
     `${mySuggestions.length}건`;
@@ -58,7 +68,7 @@ function renderCounts() {
     history.length;
 
   document.getElementById("summaryFavorite").textContent =
-    favorites.length;
+    favoriteStations.length;
 
   document.getElementById("summarySuggestion").textContent =
     mySuggestions.length;
@@ -108,9 +118,8 @@ function renderHistory() {
 
 function renderFavorites() {
   const container = document.getElementById("favoriteContainer");
-  const favorites = getJson("favorite_stations");
 
-  if (!favorites.length) {
+  if (!favoriteStations.length) {
     container.innerHTML = `
       <div class="empty-box">
         <i class="bi bi-star"></i>
@@ -120,26 +129,292 @@ function renderFavorites() {
     return;
   }
 
-  container.innerHTML = `<div class="favorite-grid">${favorites.map((station, index) => `
+  container.innerHTML = `<div class="favorite-grid">${favoriteStations.map(station => `
     <div class="favorite-item">
-      <a href="/predict?station=${encodeURIComponent(station)}">
-        <strong>${station}</strong>
+      <a href="/predict?station=${encodeURIComponent(station.station_name)}">
+        <strong>${station.station_name}</strong>
         <small>혼잡도 예측하기</small>
       </a>
-      <button class="favorite-remove" type="button" data-favorite-index="${index}" title="관심 역 삭제">
+      <button
+        class="favorite-remove"
+        type="button"
+        data-favorite-id="${station.id}"
+        title="관심 역 삭제"
+      >
         <i class="bi bi-x-lg"></i>
       </button>
     </div>`).join("")}</div>`;
 
-  container.querySelectorAll("[data-favorite-index]").forEach(button => {
+  container.querySelectorAll("[data-favorite-id]").forEach(button => {
     button.addEventListener("click", () => {
-      const next = getJson("favorite_stations");
-      next.splice(Number(button.dataset.favoriteIndex), 1);
-      setJson("favorite_stations", next);
-      renderAll();
+      deleteFavorite(button.dataset.favoriteId);
     });
   });
 }
+
+function showFavoriteNotice(message, type) {
+  const notice = document.getElementById("favoriteNotice");
+  notice.textContent = message;
+  notice.className = `notice show ${type}`;
+}
+
+async function loadFavorites() {
+  try {
+    const response = await fetch("/favorites", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      let message = "관심 역을 불러오지 못했습니다.";
+
+      try {
+        const errorData = await response.json();
+        message = errorData.detail || message;
+      } catch (_) {}
+
+      throw new Error(message);
+    }
+
+    favoriteStations = await response.json();
+  } catch (error) {
+    console.error(error);
+    favoriteStations = [];
+  }
+
+  renderCounts();
+  renderFavorites();
+}
+
+async function addFavorite() {
+  const stationName = favoriteStationSelect.value;
+
+  if (!stationName) {
+    showFavoriteNotice("추가할 역을 선택해 주세요.", "error");
+    return;
+  }
+
+  const button = document.getElementById("addFavoriteBtn");
+  button.disabled = true;
+  button.textContent = "추가 중...";
+
+  try {
+    const response = await fetch("/favorites", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        station_name: stationName,
+      }),
+    });
+
+    if (!response.ok) {
+      let message = "관심 역 등록에 실패했습니다.";
+
+      try {
+        const errorData = await response.json();
+        message = errorData.detail || message;
+      } catch (_) {}
+
+      throw new Error(message);
+    }
+
+    favoriteStationSelect.value = "";
+    showFavoriteNotice("관심 역이 등록되었습니다.", "success");
+    await loadFavorites();
+  } catch (error) {
+    showFavoriteNotice(error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "추가";
+  }
+}
+
+async function deleteFavorite(favoriteId) {
+  if (!confirm("관심 역을 삭제할까요?")) return;
+
+  try {
+    const response = await fetch(`/favorites/${favoriteId}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      let message = "관심 역 삭제에 실패했습니다.";
+
+      try {
+        const errorData = await response.json();
+        message = errorData.detail || message;
+      } catch (_) {}
+
+      throw new Error(message);
+    }
+
+    showFavoriteNotice("관심 역이 삭제되었습니다.", "success");
+    await loadFavorites();
+  } catch (error) {
+    showFavoriteNotice(error.message, "error");
+  }
+}
+
+document
+  .getElementById("addFavoriteBtn")
+  .addEventListener("click", addFavorite);
+
+function formatSuggestionDate(value) {
+  if (!value) return "-";
+
+  const parsed = new Date(value);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return String(value).slice(0, 10);
+  }
+
+  return parsed.toLocaleDateString("ko-KR");
+}
+
+function getSuggestionStatusClass(status = "") {
+  const normalized = String(status).replaceAll(" ", "").toLowerCase();
+
+  if (
+    normalized === "completed" ||
+    normalized === "완료" ||
+    normalized === "답변완료"
+  ) {
+    return "suggestion-status-completed";
+  }
+
+  if (
+    normalized === "reviewing" ||
+    normalized === "검토중" ||
+    normalized === "처리중"
+  ) {
+    return "suggestion-status-reviewing";
+  }
+
+  return "suggestion-status-received";
+}
+
+function getSuggestionStatusText(status = "") {
+  const normalized = String(status).replaceAll(" ", "").toLowerCase();
+
+  if (
+    normalized === "completed" ||
+    normalized === "완료" ||
+    normalized === "답변완료"
+  ) {
+    return "처리완료";
+  }
+
+  if (
+    normalized === "reviewing" ||
+    normalized === "검토중" ||
+    normalized === "처리중"
+  ) {
+    return "검토중";
+  }
+
+  return "접수완료";
+}
+
+function renderMySuggestions() {
+  const container = document.getElementById("mySuggestionContainer");
+
+  if (!container) return;
+
+  if (!mySuggestions.length) {
+    container.innerHTML = `
+      <div class="empty-box suggestion-empty">
+        <i class="bi bi-chat-square-text"></i>
+        <strong>등록한 건의사항이 없습니다.</strong>
+        <p class="mb-0 mt-2">
+          아래 입력창에서 서비스 개선 의견을 남겨 주세요.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  // API가 최신순을 보장하지 않아도 최신 등록 건의가 먼저 보이도록 정렬
+  const sortedSuggestions = [...mySuggestions].sort((a, b) => {
+    const aDate = new Date(
+      a.created_at || a.createdAt || a.registered_at || 0
+    ).getTime();
+
+    const bDate = new Date(
+      b.created_at || b.createdAt || b.registered_at || 0
+    ).getTime();
+
+    return bDate - aDate;
+  });
+
+  // 마이페이지에는 최신 1건만 표시
+  const suggestion = sortedSuggestions[0];
+
+  const content =
+    suggestion.content ||
+    suggestion.message ||
+    suggestion.suggestion_content ||
+    "-";
+
+  const station =
+    suggestion.station_name ||
+    suggestion.station ||
+    "전체 서비스";
+
+  const relatedTime =
+    suggestion.suggestion_time ||
+    suggestion.related_time ||
+    "-";
+
+  const status =
+    suggestion.status ||
+    suggestion.processing_status ||
+    "접수완료";
+
+  const createdAt =
+    suggestion.created_at ||
+    suggestion.createdAt ||
+    suggestion.registered_at ||
+    suggestion.created_date ||
+    "-";
+
+  container.innerHTML = `
+    <article class="my-suggestion-item">
+      <div class="my-suggestion-main">
+        <div class="my-suggestion-top">
+          <span class="my-suggestion-station">${station}</span>
+          <span class="suggestion-status ${getSuggestionStatusClass(status)}">
+            ${getSuggestionStatusText(status)}
+          </span>
+        </div>
+
+        <strong class="my-suggestion-title">
+          ${content.length > 45 ? `${content.slice(0, 45)}...` : content}
+        </strong>
+
+        <p class="my-suggestion-content">${content}</p>
+      </div>
+
+      <div class="my-suggestion-meta">
+        <span>
+          <i class="bi bi-clock"></i>
+          ${relatedTime}
+        </span>
+        <span>
+          <i class="bi bi-calendar3"></i>
+          ${formatSuggestionDate(createdAt)}
+        </span>
+      </div>
+    </article>
+  `;
+}
+
 async function loadMySuggestions() {
   try {
     const response = await fetch("/suggestions/me", {
@@ -161,11 +436,13 @@ async function loadMySuggestions() {
 
     mySuggestions = await response.json();
     renderCounts();
+    renderMySuggestions();
 
   } catch (error) {
     console.error(error);
     mySuggestions = [];
     renderCounts();
+    renderMySuggestions();
   }
 }
 
@@ -287,6 +564,8 @@ function renderAll() {
   renderCounts();
   renderHistory();
   renderFavorites();
+  renderMySuggestions();
 }
 renderAll();
+loadFavorites();
 loadMySuggestions();

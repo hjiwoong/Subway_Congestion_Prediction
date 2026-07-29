@@ -4,8 +4,12 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
+import joblib
+import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, delete, extract, func, or_, select
@@ -35,8 +39,8 @@ class UserStatusUpdate(BaseModel):
 class EventCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     station: str = Field(min_length=1, max_length=60)
-    start_date: date
-    end_date: date
+    start_date: datetime
+    end_date: datetime
     type: str = Field(min_length=1, max_length=30)
 
 
@@ -126,21 +130,201 @@ def get_stats_summary(
     }
 
 
-# ---------------------------------------------------------------------
-# 모델 성능 정보
-# 실제 평가값이 정해지면 아래 숫자만 바꾸거나 JSON/DB에서 읽도록 변경하세요.
-# ---------------------------------------------------------------------
+def _find_project_root() -> Path:
+    current = Path(__file__).resolve()
+    for candidate in [current.parent, *current.parents]:
+        if (candidate / "models_pkl").exists():
+            return candidate
+    return current.parent.parent
+
+
+MODEL_ARTIFACT_PATH = _find_project_root() / "models_pkl" / "subway_final_model_v10.pkl"
+HOLDOUT_PREDICTIONS_CSV_PATH = (
+    _find_project_root() / "models_pkl" / "subway_2025_holdout_predictions_v10.csv"
+)
+
+def _load_model_artifact() -> dict | None:
+    if not MODEL_ARTIFACT_PATH.exists():
+        print(f"[경고] 모델 아티팩트를 찾을 수 없습니다: {MODEL_ARTIFACT_PATH}")
+        return None
+    try:
+        return joblib.load(MODEL_ARTIFACT_PATH)
+    except Exception as e:
+        print(f"[에러] 모델 로딩 실패: {e}")
+        return None
+
+
+def _load_holdout_predictions() -> pd.DataFrame | None:
+    if not HOLDOUT_PREDICTIONS_CSV_PATH.exists():
+        print(f"[경고] holdout 예측 CSV를 찾을 수 없습니다: {HOLDOUT_PREDICTIONS_CSV_PATH}")
+        return None
+    try:
+        return pd.read_csv(HOLDOUT_PREDICTIONS_CSV_PATH)
+    except Exception as e:
+        print(f"[에러] holdout 예측 CSV 로딩 실패: {e}")
+        return None
+
+
 @router.get("/stats/model-performance")
-def get_model_performance():
+def get_model_performance(
+        model: str | None = Query(
+            default=None,
+            description="비교해서 볼 모델 이름",
+        ),
+):
+    artifact = _load_model_artifact()
+
+    if artifact is None:
+        return {
+            "model_name": "모델 정보 없음",
+            "best_model_name": "-",
+            "version": "-",
+            "train_period": "-",
+            "test_period": "-",
+            "metrics_source": "unavailable",
+            "rmsle": 0.0,
+            "rmse": 0.0,
+            "mae": 0.0,
+            "r2": 0.0,
+            "available_models": [],
+        }
+
+    best_model_name = artifact.get("model_name", "-")
+    version = artifact.get("version", "v9")
+
+    train_period = artifact.get("train_period") or {}
+    holdout_period = artifact.get("holdout_period") or {}
+
+    train_period_label = (
+        f"{str(train_period.get('start', ''))[:4]}~{str(train_period.get('end', ''))[:4]}"
+        if isinstance(train_period, dict) and train_period
+        else "2022~2024"
+    )
+    test_period_label = (
+        f"{str(holdout_period.get('start', ''))[:4]} Hold-out"
+        if isinstance(holdout_period, dict) and holdout_period
+        else "2025 Hold-out"
+    )
+
+    development_scores = artifact.get("development_scores", [])
+
+    available_models = []
+    if isinstance(development_scores, list):
+        available_models = [
+            row.get("model") for row in development_scores if isinstance(row, dict) and row.get("model")
+        ]
+    elif hasattr(development_scores, "to_dict"):  # pandas DataFrame인 경우
+        dev_list = development_scores.to_dict(orient="records")
+        available_models = [row.get("model") for row in dev_list if row.get("model")]
+        development_scores = dev_list
+
+    selected_model = model or best_model_name
+
+    # 지표 검색
+    metrics = {}
+    metrics_source = "validation"
+
+    if selected_model == best_model_name and artifact.get("holdout_metrics"):
+        metrics = artifact["holdout_metrics"]
+        metrics_source = "holdout"
+    else:
+        row = next(
+            (r for r in development_scores if isinstance(r, dict) and r.get("model") == selected_model),
+            None,
+        )
+        if row:
+            metrics = row
+        elif artifact.get("holdout_metrics"):
+            metrics = artifact["holdout_metrics"]
+
     return {
-        "model_name": "RandomForest",
-        "version": "v8",
-        "train_period": "2022~2024",
-        "test_period": "2025 Hold-out",
-        "rmsle": 0.0,
-        "rmse": 0.0,
-        "mae": 0.0,
-        "r2": 0.0,
+        "model_name": selected_model,
+        "best_model_name": best_model_name,
+        "version": version,
+        "train_period": train_period_label,
+        "test_period": test_period_label,
+        "metrics_source": metrics_source,
+        "rmsle": round(float(metrics.get("rmsle") or 0.0), 4),
+        "rmse": round(float(metrics.get("rmse") or 0.0), 2),
+        "mae": round(float(metrics.get("mae") or 0.0), 2),
+        "r2": round(float(metrics.get("r2") or 0.0), 4),
+        "available_models": available_models,
+    }
+
+
+@router.get("/stats/holdout-scatter")
+def get_holdout_scatter(
+    max_points: int = Query(
+        default=3000,
+        ge=100,
+        le=20000,
+        description="브라우저에 그릴 최대 산점도 포인트 수(너무 많으면 다운샘플링)",
+    ),
+):
+    """
+    v10 학습 시 저장해둔 `models_pkl/subway_2025_holdout_predictions_v10.csv`
+    (holdout_analysis_df에서 만든 실제값 vs 예측값)를 읽어와
+    관리자 홈 화면 산점도에 사용할 형태로 내려줍니다.
+
+    CSV에는 최소한 `actual`, `prediction` 컬럼이 있어야 합니다.
+    """
+    df = _load_holdout_predictions()
+
+    if df is None:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"holdout 예측 CSV를 찾을 수 없습니다: {HOLDOUT_PREDICTIONS_CSV_PATH}"
+            ),
+        )
+
+    missing_columns = {"actual", "prediction"} - set(df.columns)
+    if missing_columns:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                f"CSV에 필요한 컬럼이 없습니다: {sorted(missing_columns)} "
+                f"(현재 컬럼: {list(df.columns)})"
+            ),
+        )
+
+    df = df[["actual", "prediction"]].dropna()
+
+    points = [
+        {"actual": float(row.actual), "prediction": float(row.prediction)}
+        for row in df.itertuples(index=False)
+    ]
+
+    total_points = len(points)
+
+    if total_points == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="holdout 예측 CSV에 유효한 데이터가 없습니다.",
+        )
+
+    if total_points > max_points:
+        step = total_points / max_points
+        sampled = [points[int(i * step)] for i in range(max_points)]
+    else:
+        sampled = points
+
+    max_value = max(
+        max((p["actual"] for p in sampled), default=0.0),
+        max((p["prediction"] for p in sampled), default=0.0),
+    )
+
+    artifact = _load_model_artifact()
+    structure = artifact.get("model_name", "-") if artifact else "-"
+    version = artifact.get("version", "v10") if artifact else "v10"
+
+    return {
+        "total_points": total_points,
+        "sampled_points": len(sampled),
+        "max_value": round(max_value, 2),
+        "points": sampled,
+        "structure": structure,
+        "version": version,
     }
 
 
@@ -420,6 +604,13 @@ def delete_user(
 # 기존 Event 모델:
 # event_name -> admin.html의 title
 # district   -> admin.html의 event_type 용도로 임시 사용
+#
+# [중요] start_date / end_date 에 시간(시:분) 정보까지 저장하려면
+# models/models.py 의 Event.start_date, Event.end_date 컬럼 타입이
+# sqlalchemy.Date 가 아니라 sqlalchemy.DateTime 이어야 하고,
+# 실제 DB 컬럼 타입도 DATE가 아닌 DATETIME(또는 TIMESTAMP)이어야 합니다.
+# 컬럼이 DATE 타입인 경우 아래에서 datetime으로 넘겨도 시간 정보는
+# 저장 시 잘려나갈 수 있으니, 필요하다면 컬럼 타입을 먼저 변경해주세요.
 # ---------------------------------------------------------------------
 @router.get("/events")
 def get_events(
@@ -472,7 +663,6 @@ def get_events(
             "event_type": event.district or "기타",
             "start_date": event.start_date,
             "end_date": event.end_date or event.start_date,
-            "created_at": getattr(event, "created_at", None),
         }
         for event, station_name in rows
     ]
@@ -545,16 +735,25 @@ def delete_event(
 # ---------------------------------------------------------------------
 @router.get("/suggestions")
 def get_suggestions(
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=15, ge=1, le=100),
     session: Session = Depends(get_session),
 ):
+    total = session.scalar(select(func.count(Suggestion.id))) or 0
+
     rows = session.execute(
         select(Suggestion, User.name, SubwayStation.station_name)
         .join(User, User.id == Suggestion.user_id)
         .join(SubwayStation, SubwayStation.id == Suggestion.station_id)
         .order_by(Suggestion.created_at.desc(), Suggestion.id.desc())
+        .offset((page - 1) * size)
+        .limit(size)
     ).all()
 
     return {
+        "total": total,
+        "page": page,
+        "size": size,
         "items": [
             {
                 "id": suggestion.id,
@@ -565,7 +764,7 @@ def get_suggestions(
                 "status": suggestion.status,
             }
             for suggestion, member_name, station_name in rows
-        ]
+        ],
     }
 
 

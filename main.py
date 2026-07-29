@@ -17,16 +17,13 @@ from fastapi.responses import HTMLResponse
 from database.db_connection import engine
 from database.orm import Base
 
-# from models.models import ParkingInfo, ParkingDaily, Holiday, User, Reservation
-import models.models
-
 # 라우터 임포트
 from routers.user   import router as user_router
 from routers.subway import router as subway_router
 from routers.admin import router as admin_router
 from routers.predict import router as predict_router
 from routers.suggestion import router as suggestion_router
-# from routers.reservation import router as reservation_router
+from routers.favorite import router as favorite_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -52,7 +49,7 @@ app.include_router(user_router) # 회원가입, 로그인
 app.include_router(admin_router) # 관리자 대시보드
 app.include_router(predict_router) # 혼잡도 기능 구현
 app.include_router(suggestion_router) # 건의사항
-# app.include_router(reservation_router)
+app.include_router(favorite_router) # 관심 있는 역
 
 # 미들웨어 등록
 # 세션 미들웨어: 요청 처리 과정에서 세션을 생성하고 쿠키를 통해 세션을 유지
