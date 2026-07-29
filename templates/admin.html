@@ -276,39 +276,18 @@
             background-color: #d7f0dc;
         }
 
-        .hour-rank-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px 4px;
-            border-bottom: 1px solid var(--border-color);
+        .data-tags-group + .data-tags-group {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px dashed var(--border-color);
         }
-        .hour-rank-item:last-child { border-bottom: none; }
-        .hour-rank-badge {
-            width: 26px; height: 26px;
-            border-radius: 50%;
-            background-color: var(--line2-light);
-            color: var(--line2-green);
+        .data-group-label {
+            display: block;
             font-size: 12px;
-            font-weight: 800;
-            display: flex; align-items: center; justify-content: center;
-            flex-shrink: 0;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
         }
-        .hour-rank-item:nth-child(1) .hour-rank-badge { background-color: var(--line2-green); color: #fff; }
-        .hour-rank-time { font-weight: 700; font-size: 14px; width: 70px; flex-shrink: 0; }
-        .hour-rank-bar-track {
-            flex: 1;
-            height: 10px;
-            background-color: #EEF1F4;
-            border-radius: 6px;
-            overflow: hidden;
-        }
-        .hour-rank-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #2ecc71, #00A84D);
-            border-radius: 6px;
-        }
-        .hour-rank-count { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; width: 56px; text-align: right; flex-shrink: 0; }
 
         .kpi-grid {
             display: grid;
@@ -835,18 +814,34 @@
             <!-- 예측에 활용되는 데이터 -->
             <div class="content-card">
                 <h3 style="margin-bottom:4px;">예측에 활용되는 데이터</h3>
-                <p class="text-muted small-text" style="margin-bottom:16px;">혼잡도 예측 서비스에 사용되는 데이터 테이블입니다.</p>
-                <div class="home-data-tags">
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('event')"><i class="fa-solid fa-calendar-days"></i> event</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('holidays')"><i class="fa-solid fa-calendar-days"></i> holidays</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_hourly')"><i class="fa-solid fa-train-subway"></i> subway_hourly</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_population_processed')"><i class="fa-solid fa-people-group"></i> subway_population_processed</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_school_processed')"><i class="fa-solid fa-school"></i> subway_school_processed</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_station')"><i class="fa-solid fa-train-subway"></i> subway_station</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_store_processed')"><i class="fa-solid fa-store"></i> subway_store_processed</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('suggestion')"><i class="fa-solid fa-comment-dots"></i> suggestion</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('user')"><i class="fa-solid fa-user"></i> user</button>
-                    <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('weather_processed')"><i class="fa-solid fa-cloud-sun-rain"></i> weather_processed</button>
+                <p class="text-muted small-text" style="margin-bottom:16px;">혼잡도 예측 서비스에 사용되는 데이터 테이블입니다. 각 항목을 누르면 사용 컬럼을 볼 수 있습니다.</p>
+
+                <div class="data-tags-group">
+                    <span class="data-group-label">기본 데이터</span>
+                    <div class="home-data-tags">
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_station')"><i class="fa-solid fa-train-subway"></i> subway_station</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_hourly')"><i class="fa-solid fa-train-subway"></i> subway_hourly</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('holidays')"><i class="fa-solid fa-calendar-days"></i> holidays</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('weather_processed')"><i class="fa-solid fa-cloud-sun-rain"></i> weather_processed</button>
+                    </div>
+                </div>
+
+                <div class="data-tags-group">
+                    <span class="data-group-label">역 주변 데이터</span>
+                    <div class="home-data-tags">
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('event')"><i class="fa-solid fa-calendar-days"></i> event</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_population_processed')"><i class="fa-solid fa-people-group"></i> subway_population_processed</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_school_processed')"><i class="fa-solid fa-school"></i> subway_school_processed</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_store_processed')"><i class="fa-solid fa-store"></i> subway_store_processed</button>
+                    </div>
+                </div>
+
+                <div class="data-tags-group">
+                    <span class="data-group-label">서비스 데이터</span>
+                    <div class="home-data-tags">
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('user')"><i class="fa-solid fa-user"></i> user</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('suggestion')"><i class="fa-solid fa-comment-dots"></i> suggestion</button>
+                    </div>
                 </div>
             </div>
             <!-- ======================================================== -->
@@ -876,24 +871,6 @@
                     </div>
                     <div class="icon-box"><i class="fa-solid fa-clock"></i></div>
                 </div>
-            </div>
-
-            <!-- 역별 예측 횟수 Bar Chart -->
-            <div class="content-card">
-                <h3 style="margin-bottom:4px;">역별 예측 횟수</h3>
-                <p class="text-muted small-text" style="margin-bottom:16px;">이 브라우저에서 실행한 예측(최근 20건) 기준입니다.</p>
-                <div class="spinner-wrap" id="homeStationSpinner">
-                    <div class="spinner"></div>
-                </div>
-                <div class="chart-container d-none" id="homeStationChartWrap">
-                    <canvas id="homeStationChart"></canvas>
-                </div>
-                <h3 style="margin-top:35px; margin-bottom:4px;">시간대별 예측 순위</h3>
-                <p class="text-muted small-text" style="margin-bottom:16px;">이 브라우저에서 실행한 예측(최근 20건) 기준입니다.</p>
-                <div class="spinner-wrap" id="homeHourSpinner">
-                    <div class="spinner"></div>
-                </div>
-                <div id="homeHourRankList" class="d-none"></div>
             </div>
 
             <!-- Hold-out 실제값 vs 예측값 (v10 학습 산점도) -->
@@ -1533,6 +1510,16 @@
         document.getElementById("tableColumnsModal").classList.remove("open");
     }
 
+    // 모달 뒷 배경(오버레이) 클릭 시 창 닫기 - 모달 내부 클릭은 무시
+    document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+        overlay.addEventListener("click", (e) => {
+            if (e.target !== overlay) return;
+            if (overlay.id === "addEventModal") closeEventModal();
+            else if (overlay.id === "tableColumnsModal") closeTableColumnsModal();
+            else overlay.classList.remove("open");
+        });
+    });
+
     document.getElementById('logoutBtn').addEventListener('click', () => {
         // 로그아웃 처리: 기존 프로젝트에 공용 logout() 함수가 있다면 그것을 우선 사용
         if (typeof logout === 'function') {
@@ -1738,40 +1725,6 @@
                 scales: {
                     y: { beginAtZero: true, grid: { color: "#EEF1F4" } },
                     x: { grid: { display: false } }
-                }
-            }
-        });
-    }
-
-    // 가로형 막대그래프 렌더링 (역별 예측 횟수처럼 라벨이 길거나, 항목 수가 고정된 목록을 항상 표시할 때 사용)
-    function renderHorizontalBarChart(canvasId, prevInstance, labels, values, color, datasetLabel) {
-        const canvas = document.getElementById(canvasId);
-        if (!canvas) return prevInstance;
-        if (prevInstance) prevInstance.destroy();
-
-        return new Chart(canvas, {
-            type: "bar",
-            data: {
-                labels,
-                datasets: [{
-                    label: datasetLabel,
-                    data: values,
-                    backgroundColor: color,
-                    borderRadius: 6,
-                    maxBarThickness: 24
-                }]
-            },
-            options: {
-                indexAxis: "y",
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: (ctx) => `${datasetLabel}: ${ctx.formattedValue}` } }
-                },
-                scales: {
-                    x: { beginAtZero: true, grid: { color: "#EEF1F4" }, ticks: { precision: 0 } },
-                    y: { grid: { display: false } }
                 }
             }
         });
@@ -2014,104 +1967,45 @@
     }
 
     // ==========================================
-    // 관리자 홈: 예측 통계 (예측 실행 건수 / 역별 예측 횟수 / 시간대별 예측 순위)
+    // 관리자 홈: 예측 통계 (총 예측 실행 건수 / 가장 많이 예측한 역·시간대)
     // ==========================================
-    let homeStationChartInstance = null;
 
-    // 정류장별 현황 표(get_station_issues)와 동일한 대상 역 목록 - 항상 이 순서로 모두 표시
+    // 정류장별 현황 표(get_station_issues)와 동일한 대상 역 목록
     const HOME_TARGET_STATIONS = [
         "잠실역", "홍대입구역", "강남역", "구로디지털단지역", "신림역",
         "삼성역", "성수역", "선릉역", "을지로입구역", "신도림역",
     ];
 
-    function loadHomePredictionStats() {
-        const stationSpinner = document.querySelector("#homeStationSpinner");
-        const stationWrap = document.querySelector("#homeStationChartWrap");
-        const hourSpinner = document.querySelector("#homeHourSpinner");
-        const hourList = document.querySelector("#homeHourRankList");
+    async function loadHomePredictionStats() {
+        const totalEl = document.querySelector("#homeTotalPredictions");
+        const stationEl = document.querySelector("#homeTopStation");
+        const hourEl = document.querySelector("#homeTopHour");
 
         try {
-            // predict.html에서 예측 실행 시 localStorage("prediction_history")에 저장해 둔 기록을 그대로 집계
-            // (predict.html 기준 최근 20건까지만 보관되므로, 이 브라우저에서 최근 실행한 예측 범위 내의 통계입니다)
-            const history = JSON.parse(localStorage.getItem("prediction_history") || "[]");
+            const data = await apiGet("/admin/stats/predictions");
 
-            const totalEl = document.querySelector("#homeTotalPredictions");
-            if (totalEl) totalEl.textContent = `${history.length.toLocaleString()}건`;
-
-            // 역별 예측 횟수 집계 - 예측 기록이 없는 역도 0건으로 항상 표시
-            const stationCounts = {};
-            history.forEach(item => {
-                const name = item.station_name || item.station || "-";
-                stationCounts[name] = (stationCounts[name] || 0) + 1;
-            });
-
-            const stationLabels = HOME_TARGET_STATIONS;
-            const stationValues = HOME_TARGET_STATIONS.map(name => stationCounts[name] || 0);
-
-            const topEntry = HOME_TARGET_STATIONS
-                .map(name => [name, stationCounts[name] || 0])
-                .sort((a, b) => b[1] - a[1])[0];
-
-            const topStationEl = document.querySelector("#homeTopStation");
-            if (topStationEl) topStationEl.textContent = (topEntry && topEntry[1] > 0) ? topEntry[0] : "-";
-
-            if (stationWrap) {
-                stationWrap.classList.remove("d-none");
-                stationWrap.innerHTML = `<canvas id="homeStationChart"></canvas>`;
-                // 10개 역을 가로 막대로 모두 보여줘야 하므로, 항목 수에 맞춰 세로 공간을 넉넉히 확보
-                stationWrap.style.height = `${Math.max(280, stationLabels.length * 34)}px`;
-                homeStationChartInstance = renderHorizontalBarChart(
-                    "homeStationChart", homeStationChartInstance,
-                    stationLabels, stationValues, "#00A84D", "예측 횟수"
-                );
+            if (totalEl) {
+                totalEl.textContent =
+                    `${Number(data.total_predictions || 0).toLocaleString("ko-KR")}건`;
             }
 
-            // 시간대별 예측 횟수 집계 (많은 순)
-            const hourCounts = {};
-            history.forEach(item => {
-                const h = item.hour ?? item.target_hour;
-                if (h === undefined || h === null) return;
-                const label = `${String(h).padStart(2, "0")}시`;
-                hourCounts[label] = (hourCounts[label] || 0) + 1;
-            });
-            const hourRanking = Object.entries(hourCounts)
-                .map(([hour, count]) => ({ hour, count }))
-                .sort((a, b) => b.count - a.count);
+            if (stationEl) {
+                stationEl.textContent = data.top_station || "-";
+            }
 
-            const topHourEl = document.querySelector("#homeTopHour");
-            if (topHourEl) topHourEl.textContent = hourRanking[0]?.hour ?? "-";
+            if (hourEl) {
+                hourEl.textContent =
+                    data.top_hour !== null &&
+                    data.top_hour !== undefined
+                        ? `${String(data.top_hour).padStart(2, "0")}시`
+                        : "-";
+            }
+        } catch (error) {
+            console.error("예측 통계 DB 조회 오류:", error);
 
-            if (hourList) {
-                hourList.classList.remove("d-none");
-                if (hourRanking.length === 0) {
-                    hourList.innerHTML = `<p class="text-muted small-text">아직 예측 기록이 없습니다.</p>`;
-                } else {
-                    const maxCount = Math.max(...hourRanking.map(h => h.count || 0), 1);
-                    hourList.innerHTML = hourRanking.map((item, idx) => `
-                        <div class="hour-rank-item">
-                            <div class="hour-rank-badge">${idx + 1}</div>
-                            <div class="hour-rank-time">${item.hour}</div>
-                            <div class="hour-rank-bar-track">
-                                <div class="hour-rank-bar-fill" style="width:${((item.count || 0) / maxCount * 100).toFixed(0)}%;"></div>
-                            </div>
-                            <div class="hour-rank-count">${(item.count || 0).toLocaleString()}회</div>
-                        </div>
-                    `).join("");
-                }
-            }
-        } catch (e) {
-            console.error("예측 통계 로드 에러:", e);
-            if (stationWrap) {
-                stationWrap.classList.remove("d-none");
-                stationWrap.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
-            }
-            if (hourList) {
-                hourList.classList.remove("d-none");
-                hourList.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
-            }
-        } finally {
-            if (stationSpinner) stationSpinner.classList.add("d-none");
-            if (hourSpinner) hourSpinner.classList.add("d-none");
+            if (totalEl) totalEl.textContent = "-";
+            if (stationEl) stationEl.textContent = "-";
+            if (hourEl) hourEl.textContent = "-";
         }
     }
 

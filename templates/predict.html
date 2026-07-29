@@ -541,17 +541,6 @@
 
     document.getElementById("resultMessage").textContent = data.congestion_message;
 
-    // 마이페이지 최근 예측 기록 저장
-    const history = JSON.parse(
-      localStorage.getItem("prediction_history") || "[]"
-    );
-
-    history.unshift(data);
-
-    localStorage.setItem(
-      "prediction_history",
-      JSON.stringify(history.slice(0, 20))
-    );
   }
 
   predictForm.addEventListener("submit", async event => {
@@ -572,9 +561,18 @@
       '<span class="spinner-border spinner-border-sm me-1"></span> 예측 중...';
 
     try {
+      const token = localStorage.getItem("access_token");
+
+      if (!token) {
+        throw new Error("로그인 후 예측 기능을 이용해 주세요.");
+      }
+
       const response = await fetch("/api/predict", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify({
           station_id: stationId,
           target_date: date,

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 import joblib
+import numpy as np
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -16,7 +17,14 @@ from sqlalchemy import and_, delete, extract, func, or_, select
 from sqlalchemy.orm import Session
 
 from database.db_connection import get_session
-from models.models import Event, SubwayHourly, SubwayStation, Suggestion, User
+from models.models import (
+    Event,
+    PredictionHistory,
+    SubwayHourly,
+    SubwayStation,
+    Suggestion,
+    User,
+)
 
 
 router = APIRouter(
@@ -130,6 +138,70 @@ def get_stats_summary(
     }
 
 
+
+@router.get("/stats/predictions")
+def get_prediction_stats(
+    session: Session = Depends(get_session),
+):
+    """prediction_history 테이블을 기준으로 예측 이용 통계를 반환합니다."""
+
+    total_predictions = session.scalar(
+        select(func.count(PredictionHistory.id))
+    ) or 0
+
+    top_station_row = session.execute(
+        select(
+            SubwayStation.station_name,
+            func.count(PredictionHistory.id).label(
+                "prediction_count"
+            ),
+        )
+        .join(
+            PredictionHistory,
+            PredictionHistory.station_id == SubwayStation.id,
+        )
+        .group_by(
+            SubwayStation.id,
+            SubwayStation.station_name,
+        )
+        .order_by(
+            func.count(PredictionHistory.id).desc(),
+            SubwayStation.id.asc(),
+        )
+        .limit(1)
+    ).first()
+
+    top_hour_row = session.execute(
+        select(
+            PredictionHistory.hour,
+            func.count(PredictionHistory.id).label(
+                "prediction_count"
+            ),
+        )
+        .group_by(PredictionHistory.hour)
+        .order_by(
+            func.count(PredictionHistory.id).desc(),
+            PredictionHistory.hour.asc(),
+        )
+        .limit(1)
+    ).first()
+
+    return {
+        "total_predictions": int(total_predictions),
+        "top_station": (
+            top_station_row.station_name
+            if top_station_row
+            else None
+        ),
+        "top_hour": (
+            int(top_hour_row.hour)
+            if top_hour_row
+            else None
+        ),
+    }
+
+
+
 def _find_project_root() -> Path:
     current = Path(__file__).resolve()
     for candidate in [current.parent, *current.parents]:
@@ -138,9 +210,37 @@ def _find_project_root() -> Path:
     return current.parent.parent
 
 
-MODEL_ARTIFACT_PATH = _find_project_root() / "models_pkl" / "subway_final_model_v10.pkl"
-HOLDOUT_PREDICTIONS_CSV_PATH = (
-    _find_project_root() / "models_pkl" / "subway_2025_holdout_predictions_v10.csv"
+def _resolve_artifact_path(models_dir: Path, preferred_name: str, glob_pattern: str) -> Path:
+    """
+    models_pkl 폴더 안에서 아티팩트 파일을 찾는다.
+    - 우선 정확한 파일명(preferred_name)을 찾고,
+    - 없으면 glob_pattern(예: 'subway_final_model*.pkl')으로 찾아서
+      가장 최근에 수정된 파일을 사용한다.
+    (버전 접미사(_v9, _v10 등)가 붙거나 빠지는 경우 모두 대응하기 위함)
+    """
+    exact = models_dir / preferred_name
+    if exact.exists():
+        return exact
+
+    candidates = sorted(
+        models_dir.glob(glob_pattern),
+        key=lambda p: p.stat().st_mtime if p.exists() else 0,
+        reverse=True,
+    )
+    if candidates:
+        return candidates[0]
+
+    return exact  # 존재하지 않아도 반환 (이후 .exists() 체크에서 걸러짐)
+
+
+_MODELS_DIR = _find_project_root() / "models_pkl"
+MODEL_ARTIFACT_PATH = _resolve_artifact_path(
+    _MODELS_DIR, "subway_final_model.pkl", "subway_final_model*.pkl"
+)
+HOLDOUT_PREDICTIONS_CSV_PATH = _resolve_artifact_path(
+    _MODELS_DIR,
+    "subway_2025_holdout_predictions.csv",
+    "subway_2025_holdout_predictions*.csv",
 )
 
 def _load_model_artifact() -> dict | None:
@@ -155,14 +255,35 @@ def _load_model_artifact() -> dict | None:
 
 
 def _load_holdout_predictions() -> pd.DataFrame | None:
+    """
+    models_pkl/subway_2025_holdout_predictions*.csv 를 읽어온다.
+    (이 CSV는 노트북에서 holdout_predictions_df를 그대로 저장해둔 것으로,
+    모델 pkl 자체에는 행 단위 실제값/예측값이 들어있지 않기 때문에
+    산점도의 실제 데이터 소스는 이 CSV다. pkl은 model_name/version 같은
+    메타데이터를 보강하는 용도로만 함께 사용한다.)
+    """
     if not HOLDOUT_PREDICTIONS_CSV_PATH.exists():
         print(f"[경고] holdout 예측 CSV를 찾을 수 없습니다: {HOLDOUT_PREDICTIONS_CSV_PATH}")
         return None
     try:
-        return pd.read_csv(HOLDOUT_PREDICTIONS_CSV_PATH)
+        df = pd.read_csv(HOLDOUT_PREDICTIONS_CSV_PATH, encoding="utf-8-sig")
     except Exception as e:
         print(f"[에러] holdout 예측 CSV 로딩 실패: {e}")
         return None
+
+    if {"actual", "prediction"} - set(df.columns):
+        return df
+
+    # 노트북의 holdout_analysis_df 생성 로직과 동일하게 파생 컬럼 계산
+    if "use_date" in df.columns:
+        df["use_date"] = pd.to_datetime(df["use_date"], errors="coerce")
+
+    df["error"] = df["prediction"] - df["actual"]
+    df["absolute_error"] = df["error"].abs()
+    df["absolute_percentage_error"] = (
+        df["absolute_error"] / df["actual"].replace(0, np.nan) * 100
+    )
+    return df
 
 
 @router.get("/stats/model-performance")
@@ -190,7 +311,7 @@ def get_model_performance(
         }
 
     best_model_name = artifact.get("model_name", "-")
-    version = artifact.get("version", "v9")
+    version = artifact.get("version", "-")
 
     train_period = artifact.get("train_period") or {}
     holdout_period = artifact.get("holdout_period") or {}
@@ -262,9 +383,14 @@ def get_holdout_scatter(
     ),
 ):
     """
-    v10 학습 시 저장해둔 `models_pkl/subway_2025_holdout_predictions_v10.csv`
-    (holdout_analysis_df에서 만든 실제값 vs 예측값)를 읽어와
+    학습 시 저장해둔 `models_pkl/subway_2025_holdout_predictions*.csv`
+    (노트북의 holdout_analysis_df와 동일한 실제값 vs 예측값)를 읽어와
     관리자 홈 화면 산점도에 사용할 형태로 내려줍니다.
+
+    참고: `subway_final_model.pkl`에는 학습된 모델 객체와 rmse/r2 같은
+    집계 지표만 저장돼 있고, 행 단위 실제값/예측값 쌍은 들어있지 않습니다.
+    그 데이터의 실제 출처는 이 CSV이며, pkl은 아래 `structure`/`version`
+    같은 모델 메타데이터를 보강하는 용도로만 함께 사용합니다.
 
     CSV에는 최소한 `actual`, `prediction` 컬럼이 있어야 합니다.
     """
@@ -288,12 +414,18 @@ def get_holdout_scatter(
             ),
         )
 
-    df = df[["actual", "prediction"]].dropna()
+    optional_cols = [c for c in ("use_date", "absolute_percentage_error") if c in df.columns]
+    df = df[["actual", "prediction", *optional_cols]].dropna(subset=["actual", "prediction"])
 
-    points = [
-        {"actual": float(row.actual), "prediction": float(row.prediction)}
-        for row in df.itertuples(index=False)
-    ]
+    def _row_to_point(row) -> dict:
+        point = {"actual": float(row.actual), "prediction": float(row.prediction)}
+        if "absolute_percentage_error" in optional_cols and pd.notna(row.absolute_percentage_error):
+            point["absolute_percentage_error"] = round(float(row.absolute_percentage_error), 2)
+        if "use_date" in optional_cols and pd.notna(row.use_date):
+            point["use_date"] = str(row.use_date.date()) if hasattr(row.use_date, "date") else str(row.use_date)
+        return point
+
+    points = [_row_to_point(row) for row in df.itertuples(index=False)]
 
     total_points = len(points)
 
@@ -315,8 +447,18 @@ def get_holdout_scatter(
     )
 
     artifact = _load_model_artifact()
-    structure = artifact.get("model_name", "-") if artifact else "-"
-    version = artifact.get("version", "v10") if artifact else "v10"
+    if artifact:
+        base_names = artifact.get("ensemble_base_names") or []
+        model_name = artifact.get("model_name", "-")
+        structure = (
+            f"{model_name} (Ensemble: {' + '.join(base_names)})"
+            if base_names
+            else model_name
+        )
+        version = artifact.get("version", "-")
+    else:
+        structure = "-"
+        version = "-"
 
     return {
         "total_points": total_points,

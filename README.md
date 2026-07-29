@@ -1,50 +1,449 @@
-# 적용 방법
+# 서울 지하철 승객 수 예측 시스템 (Subway Passenger Prediction System)
 
-## 1. 파일 복사
+> **공공데이터와 머신러닝을 활용한 서울 지하철 시간대별 승객 수 예측 웹 서비스**
 
-- `templates/index.html` → 프로젝트의 `templates/index.html`
-- `static/login.html` → 프로젝트의 `static/login.html`
-- `static/signup.html` → 프로젝트의 `static/signup.html`
-- `static/css/site.css` → 프로젝트의 `static/css/site.css`
-- `static/js/layout.js` → 프로젝트의 `static/js/layout.js`
-- `static/js/auth.js` → 프로젝트의 `static/js/auth.js`
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)
+![MySQL](https://img.shields.io/badge/MySQL-8.0-orange)
+![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-ML-yellow)
+![LightGBM](https://img.shields.io/badge/LightGBM-Boosting-success)
+![XGBoost](https://img.shields.io/badge/XGBoost-ML-red)
 
-기존 `index_1.html`은 이전 한강 주차장 프로젝트 파일이므로 삭제해도 됩니다.
+---
 
-## 2. user.py 확인
+# 프로젝트 소개
 
-다음 import가 실제로 활성화되어 있어야 합니다.
+서울 열린데이터광장의 **지하철 승하차 데이터**를 기반으로
+역별·시간대별 승객 수를 예측하는 머신러닝 프로젝트입니다.
 
-```python
-from auth.password import hash_password, verify_password
+단순히 지하철 데이터만 사용하는 것이 아니라
+
+- 공휴일
+- 행사 정보
+- 유동인구
+- 상권 데이터
+- 학교 데이터
+
+등 다양한 외부 데이터를 함께 활용하여 예측 정확도를 향상시켰습니다.
+
+학습된 모델은 FastAPI와 연동하여
+사용자가 날짜와 시간을 선택하면
+예측 결과를 실시간으로 확인할 수 있도록 구현했습니다.
+
+---
+
+# 프로젝트 목표
+
+- 서울 지하철 시간대별 승객 수 예측
+- 공공데이터 활용
+- 머신러닝 모델 성능 비교
+- Optuna 기반 하이퍼파라미터 튜닝
+- OOF Stacking 앙상블 구현
+- FastAPI 기반 예측 API 개발
+- 사용자 중심 웹 서비스 구현
+
+---
+
+# 시스템 아키텍처
+
+```text
+                   서울 열린데이터
+
+        ┌──────────────┼──────────────┐
+        │              │              │
+     지하철        공휴일/행사      상권/유동인구
+        │              │              │
+        └──────────────┼──────────────┘
+                       │
+                 데이터 수집
+                       │
+                       ▼
+                    MySQL
+                       │
+                       ▼
+              Feature Engineering
+                       │
+                       ▼
+             Machine Learning Model
+                       │
+             (Optuna + Stacking)
+                       │
+                       ▼
+             subway_final_model.pkl
+                       │
+                       ▼
+                  FastAPI API
+                       │
+                       ▼
+               HTML / CSS / JS
+                       │
+                       ▼
+                    사용자
 ```
 
-또는 현재 프로젝트에서 사용하는 경로가 `utils.security`라면:
+---
 
-```python
-from utils.security import hash_password, verify_password
+# 프로젝트 구조
+
+```text
+subway_project/
+│
+├── auth/                    # JWT 인증 및 로그인
+│
+├── data/
+│   ├── collect/             # 공공데이터 수집
+│   ├── config/              # 데이터 설정
+│   ├── insert/              # DB 적재
+│   ├── processed/           # 학습 데이터 생성
+│   └── raw/                 # 원본 데이터
+│
+├── database/
+│   ├── db_connection.py
+│   └── orm.py
+│
+├── experiment_results/      # 모델 평가 결과
+├── img/                     # Readme.md 이미지
+│
+├── ml/
+│   ├── baseline/            # 베이스라인 모델
+│   ├── prediction_data.py
+│   ├── preprocess.py
+│   ├── predictor.py
+│   └── subway_ml.ipynb
+│
+├── models/
+│
+├── models_pkl/
+│   ├── subway_final_model_v10.pkl
+│   └── subway_2025_holdout_predictions.csv
+├── routers/
+│
+├── schemas/
+│
+├── static/
+│
+├── templates/
+│
+├── main.py
+├── requirements.txt
+└── README.md
 ```
 
-둘 중 하나만 사용하세요.
+---
 
-## 3. main.py 확인
+# 데이터 구성
 
-`main_page_routes.txt` 내용을 참고해 `/`와 `/admin` 라우트를
-`if __name__ == "__main__":`보다 위에 배치하세요.
+| 데이터 | 내용 |
+|---------|------|
+| 지하철 승하차 | 서울 열린데이터광장 |
+| 공휴일 | 공공데이터포털 |
+| 행사 | 서울시 행사 데이터 |
+| 유동인구 | 서울 생활인구 |
+| 상권 | 서울시 상권 데이터 |
+| 학교 | 서울 열린데이터 |
 
-## 4. 실행
+---
 
-```powershell
-python main.py
+# 데이터 파이프라인
+
+```text
+공공데이터 수집
+
+↓
+
+MySQL 저장
+
+↓
+
+데이터 정제
+
+↓
+
+외부 데이터 Join
+
+↓
+
+Feature Engineering
+
+↓
+
+학습 데이터 생성
+
+↓
+
+모델 학습
+
+↓
+
+최종 모델 저장
+
+↓
+
+FastAPI 서비스
 ```
 
-접속:
-- 메인: http://127.0.0.1:8000/
-- 로그인: http://127.0.0.1:8000/static/login.html
-- 회원가입: http://127.0.0.1:8000/static/signup.html
-- API 문서: http://127.0.0.1:8000/docs
+---
 
-## 참고
+# 머신러닝 파이프라인
 
-로그인 API 응답이 현재 `{ "access_token": "..." }` 형태이므로 이에 맞춰 구현했습니다.
-JWT 안에 `role` 값이 들어 있으면 관리자 계정 로그인 시 `/admin`으로 이동합니다.
+## Feature Engineering
+
+- 역 정보
+- 날짜
+- 시간
+- 월
+- 요일
+- 공휴일 여부
+- 행사 여부
+- 유동인구
+- 상권
+- 학교
+- 역 평균 승객 수
+- 시간대 평균 승객 수
+- Sin / Cos 시간 주기성
+
+---
+
+## 사용 모델
+
+- Linear Regression
+- Ridge
+- Random Forest
+- Gradient Boosting
+- XGBoost
+- LightGBM
+- Voting Regressor
+- OOF Stacking
+
+---
+
+## Hyper Parameter Tuning
+
+Optuna를 이용하여
+
+- RandomForest
+- XGBoost
+- LightGBM
+
+의 하이퍼파라미터를 자동 탐색하였습니다.
+
+---
+
+## 평가 지표
+
+- RMSLE
+- RMSE
+- MAE
+- R² Score
+
+---
+
+# 기술 스택
+
+## Backend
+
+- FastAPI
+- SQLAlchemy
+- Pydantic
+- JWT
+
+## Database
+
+- MySQL
+- PyMySQL
+
+## Machine Learning
+
+- Pandas
+- NumPy
+- Scikit-Learn
+- XGBoost
+- LightGBM
+- Optuna
+- MLflow
+- Joblib
+
+## Frontend
+
+- HTML
+- CSS
+- JavaScript
+
+---
+
+# 주요 기능
+
+### 사용자
+
+- 회원가입
+- 로그인
+- JWT 인증
+- 승객 수 예측
+- 관심역 등록
+- 최근 예측 기록 조회
+- 마이페이지
+
+### 관리자
+
+- 회원 관리
+- 건의사항 관리
+- 행사 데이터 관리
+
+---
+
+# 모델 성능
+
+<img src="img/Validation.png" width="700">
+
+<img src="img/2025_Hold-out.png" width="700">
+
+---
+
+---
+# Database
+
+## ERD
+<img src="img/erd.png" width="700">
+
+---
+
+# 서비스 화면
+
+### 메인 화면
+
+<img src="img/main.jpg" width="700">
+
+---
+
+### 예측 화면
+
+<img src="img/predict.jpg" width="700">
+
+---
+
+### 예측 결과
+
+<img src="img/predict_play.jpg" width="700">
+
+---
+
+### 관리자 페이지
+
+<img src="img/admin.jpg" width="700">
+
+---
+
+# 실행 방법
+
+## 프로젝트 다운로드
+
+```bash
+git clone https://github.com/KWU-Subway/sub_project.git
+```
+
+## 가상환경 생성
+
+```bash
+python -m venv .venv
+```
+
+Windows
+
+```bash
+.venv\Scripts\activate
+```
+
+## 패키지 설치
+
+```bash
+pip install -r requirements.txt
+```
+
+## 서버 실행
+
+```bash
+uvicorn main:app --reload
+```
+
+Swagger
+
+```
+http://127.0.0.1:8000/docs
+```
+
+---
+
+## ⚙환경 변수 설정
+
+프로젝트 루트에 `.env` 파일을 생성한 후 아래 내용을 입력합니다.
+
+> **주의**
+> - `.env` 파일에는 API 키와 비밀번호 등 민감한 정보가 포함되므로 GitHub에 업로드하지 않습니다.
+> - 저장소에는 `.env.example`만 포함되어 있습니다.
+
+```env
+# =============================================
+# Database
+# =============================================
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=your_mysql_username
+DB_PASSWORD=your_mysql_password
+DB_NAME=subway_project
+
+# =============================================
+# Seoul Open Data API
+# =============================================
+# 서울시 지하철 호선별 역별 시간대별 승하차 인원 정보
+SEOUL_API_KEY=your_seoul_api_key
+
+# 서울시 실시간 도시데이터
+SEOUL_ALL_API_KEY=your_seoul_all_api_key
+
+# =============================================
+# JWT
+# =============================================
+SECRET_KEY=your_secret_key
+
+# =============================================
+# Kakao Map API
+# =============================================
+# 5회차 구현 시 사용
+KAKAO_API_KEY=your_kakao_api_key
+
+# =============================================
+# MLflow (Optional)
+# =============================================
+MLFLOW_TRACKING_URI=http://127.0.0.1:5000
+```
+
+### 환경 변수 설명
+
+| 변수명 | 설명 |
+|--------|------|
+| `DB_HOST` | MySQL 서버 주소 |
+| `DB_PORT` | MySQL 포트 번호 |
+| `DB_USER` | MySQL 사용자 이름 |
+| `DB_PASSWORD` | MySQL 비밀번호 |
+| `DB_NAME` | 사용할 데이터베이스 이름 |
+| `SEOUL_API_KEY` | 서울 열린데이터광장 지하철 API 키 |
+| `SEOUL_ALL_API_KEY` | 서울 열린데이터광장 실시간 도시데이터 API 키 |
+| `SECRET_KEY` | JWT 토큰 생성에 사용하는 시크릿 키 |
+| `KAKAO_API_KEY` | 카카오맵 API 키 |
+| `MLFLOW_TRACKING_URI` | MLflow Tracking Server 주소(선택) |
+
+---
+
+# 향후 개선 사항
+
+- 실시간 운행 정보 반영
+- Docker 기반 배포
+- CI/CD 구축
+- Transformer 기반 시계열 모델 비교
+- 예측 결과 시각화 기능 강화
+
+---
+
+# License
+
+This project is licensed under the MIT License.

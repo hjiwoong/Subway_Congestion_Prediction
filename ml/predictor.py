@@ -34,7 +34,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL_PATH = (
     PROJECT_ROOT
     / "models_pkl"
-    / "subway_final_model_v10.pkl"
+    / "subway_final_model.pkl"
 )
 
 

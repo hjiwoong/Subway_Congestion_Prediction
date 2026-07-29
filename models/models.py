@@ -7,12 +7,71 @@ from sqlalchemy import (
     String,
     Boolean,
     ForeignKey,
+    Float,
     DateTime,
     Date,
     Numeric,
     UniqueConstraint,
     func,
 )
+
+class PredictionHistory(Base):
+    __tablename__ = "prediction_history"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    station_id: Mapped[int] = mapped_column(
+        ForeignKey("subway_station.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    predict_date: Mapped[date] = mapped_column(
+        Date,
+        nullable=False,
+    )
+
+    hour: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    predicted_count: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+    )
+
+    congestion_level: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+
+    congestion_ratio: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+    )
+
+    model_version: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.now,
+        nullable=False,
+        index=True,
+    )
 
 class Suggestion(Base):
     __tablename__ = "suggestion"
