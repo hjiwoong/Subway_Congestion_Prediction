@@ -444,6 +444,11 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000
 
 ---
 
-# License
+---
 
-This project is licensed under the MIT License.
+# Railway 배포
+
+subproject-production.up.railway.app
+https://subproject-production.up.railway.app/docs
+
+---
