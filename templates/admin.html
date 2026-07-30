@@ -219,6 +219,20 @@
             .admin-name { display: none; }
         }
 
+
+        .suggestion-status-select {
+            min-width: 96px;
+            height: 34px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0 28px 0 10px;
+            background: #fff;
+            font-weight: 700;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        .suggestion-status-select:focus { outline: 2px solid rgba(0,168,77,.18); border-color: var(--line2-green); }
+
         /* ------------------ 메인 콘텐츠 레이아웃 ------------------ */
         .main-content {
             max-width: 1400px;
@@ -2324,12 +2338,11 @@
         "처리완료": "badge-success",
     };
 
-    function getSuggestionStatusBadge(item) {
+    function getSuggestionStatusSelect(item) {
         const status = SUGGESTION_STATUS_FLOW.includes(item.status) ? item.status : "처리전";
-        const badgeClass = SUGGESTION_STATUS_BADGE_CLASS[status];
-        return `<button type="button" class="badge ${badgeClass}" style="border:none;cursor:pointer;" onclick="toggleSuggestionStatus(${item.id}, '${status}')" title="클릭하여 다음 상태로 변경">
-                    ${status}
-                </button>`;
+        return `<select class="suggestion-status-select" data-id="${item.id}" onchange="updateSuggestionStatus(${item.id}, this.value, this)">
+            ${SUGGESTION_STATUS_FLOW.map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value}</option>`).join("")}
+        </select>`;
     }
 
     const SUGGESTION_PAGE_SIZE = 15;
@@ -2363,8 +2376,8 @@
                             <td style="text-align:left;padding-left:24px;" class="fw-semibold">${item.member_name}</td>
                             <td><span class="badge badge-light"><i class="fa-solid fa-location-dot" style="color:var(--line2-green);margin-right:4px;"></i>${item.station}</span></td>
                             <td class="text-muted small-text">${fmtDate ? fmtDate(item.created_at) : item.created_at}</td>
-                            <td style="text-align:left;">${item.content}</td>
-                            <td>${getSuggestionStatusBadge(item)}</td>
+                            <td style="text-align:left;"><div>${item.content}</div><div class="text-muted small-text" style="margin-top:5px;"><i class="fa-regular fa-clock"></i> 관련 시간: ${item.suggestion_time != null ? `${String(item.suggestion_time).padStart(2, "0")}:00` : "-"}</div></td>
+                            <td>${getSuggestionStatusSelect(item)}</td>
                         </tr>
                     `).join("");
                 }
@@ -2390,31 +2403,19 @@
         }
     }
 
-    // 상태 뱃지 클릭 시 '처리전' → '처리중' → '처리완료' 순서로 한 단계씩 진행.
-    // 이미 '처리완료'인 건은 클릭 시 실수 정정을 위해 '처리중'으로 되돌릴지 확인.
-    async function toggleSuggestionStatus(id, currentStatus) {
-        const currentIndex = SUGGESTION_STATUS_FLOW.indexOf(currentStatus);
-        const nextStatus = SUGGESTION_STATUS_FLOW[currentIndex + 1];
-
-        if (!nextStatus) {
-            // 마지막 단계('처리완료')에서 다시 클릭한 경우
-            if (!confirm(`이미 '처리완료' 상태입니다. '처리중'으로 되돌리시겠습니까?`)) return;
-            try {
-                await apiPatch(`/admin/suggestions/${id}`, { status: "처리중" });
-                fetchSuggestionsData(currentSuggestionPage);
-            } catch (e) {
-                alert(`상태 변경 실패: ${e.message}`);
-            }
-            return;
-        }
-
-        if (!confirm(`상태를 '${nextStatus}'(으)로 변경하시겠습니까?`)) return;
+    // 관리자가 드롭다운에서 처리전/처리중/처리완료를 직접 선택합니다.
+    async function updateSuggestionStatus(id, nextStatus, selectElement) {
+        const previousStatus = selectElement.dataset.previous || "";
+        selectElement.disabled = true;
         try {
-            // PATCH /admin/suggestions/:id → MySQL 유저 건의사항 테이블 status 컬럼 업데이트
             await apiPatch(`/admin/suggestions/${id}`, { status: nextStatus });
-            fetchSuggestionsData(currentSuggestionPage);
+            selectElement.dataset.previous = nextStatus;
+            await fetchSuggestionsData(currentSuggestionPage);
         } catch (e) {
+            if (previousStatus) selectElement.value = previousStatus;
             alert(`상태 변경 실패: ${e.message}`);
+        } finally {
+            selectElement.disabled = false;
         }
     }
     document.addEventListener("DOMContentLoaded", () => {

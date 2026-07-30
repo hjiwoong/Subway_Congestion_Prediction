@@ -457,10 +457,9 @@ https://subproject-production.up.railway.app/docs
 
 # Swagger
 <table>
-
   <tbody>
     <tr>
-      <td align="center"><img src="img/subway.jpg" width="350"></td>
+      <td align="center"><img src="img/subway.jpg" width="400"></td>
       <td>
         <b>지하철 기본정보</b>
         <ul>
@@ -480,7 +479,7 @@ https://subproject-production.up.railway.app/docs
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/admin1.jpg" width="350"></td>
+      <td align="center"><img src="img/admin1.jpg" width="400"></td>
       <td>
         <b>관리자 정보 (통계 및 모니터링)</b>
         <ul>
@@ -490,7 +489,7 @@ https://subproject-production.up.railway.app/docs
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/admin2.jpg" width="350"></td>
+      <td align="center"><img src="img/admin2.jpg" width="400"></td>
       <td>
         <b>관리자 데이터 관리</b>
         <ul>
@@ -500,7 +499,7 @@ https://subproject-production.up.railway.app/docs
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/predict2.jpg" width="350"></td>
+      <td align="center"><img src="img/predict2.jpg" width="400"></td>
       <td>
         <b>혼잡도 예측</b>
         <ul>
@@ -510,7 +509,7 @@ https://subproject-production.up.railway.app/docs
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/suggestions.jpg" width="1000"></td>
+      <td align="center"><img src="img/suggestions.jpg" width="400"></td>
       <td>
         <b>건의사항</b>
         <ul>
@@ -520,7 +519,7 @@ https://subproject-production.up.railway.app/docs
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/favorites.jpg" width="350"></td>
+      <td align="center"><img src="img/favorites.jpg" width="400"></td>
       <td>
         <b>관심역</b>
         <ul>
@@ -529,7 +528,7 @@ https://subproject-production.up.railway.app/docs
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/default.jpg" width="350"></td>
+      <td align="center"><img src="img/default.jpg" width="400"></td>
       <td>
         <b>기본값 (페이지 라우트)</b>
         <ul>

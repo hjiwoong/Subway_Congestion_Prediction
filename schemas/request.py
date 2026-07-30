@@ -114,6 +114,30 @@ class FavoriteStationCreateRequest(BaseModel):
         description="관심 역 이름",
     )
 
+
+# =========================
+# 회원 건의사항 요청 모델
+# =========================
+class SuggestionCreateRequest(BaseModel):
+    station_name: str = Field(..., min_length=1, max_length=60)
+    suggestion_time: int = Field(
+        ...,
+        ge=6,
+        le=23,
+        description="관련 시간(6시~23시)",
+    )
+    content: str = Field(..., min_length=1, max_length=1000)
+
+
+class PredictionHistoryCreateRequest(BaseModel):
+    station_id: int = Field(..., gt=0)
+    predict_date: date
+    hour: int = Field(..., ge=6, le=23)
+    predicted_count: float = Field(..., ge=0)
+    congestion_level: str = Field(..., min_length=1, max_length=20)
+    congestion_ratio: float = Field(default=0, ge=0)
+    model_version: str | None = Field(default=None, max_length=50)
+
 # =========================
 # 관리자 요청 모델
 # =========================
@@ -131,4 +155,4 @@ class EventCreateRequest(BaseModel):
     type: str = Field(..., min_length=1, max_length=30)
 
 class SuggestionStatusUpdateRequest(BaseModel):
-    status: str = Field(..., pattern="^(처리중|처리완료)$")
+    status: str = Field(..., pattern="^(처리전|처리중|처리완료)$")

@@ -97,6 +97,11 @@ class Suggestion(Base):
         nullable=False,
     )
 
+    suggestion_time: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,

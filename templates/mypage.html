@@ -59,7 +59,14 @@
     .favorite-add{height:40px;border:0;border-radius:10px;background:var(--green);color:#fff;padding:0 15px;font-size:12px;font-weight:900}
     .favorite-add:disabled{opacity:.65}
 
-    .my-suggestion-list{margin-bottom:18px}
+    .my-suggestion-list{margin-bottom:18px;position:relative}
+    .suggestion-slider{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:10px}
+    .suggestion-nav{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center}
+    .suggestion-nav:disabled{opacity:.35;cursor:not-allowed}
+    .suggestion-page{text-align:center;margin-top:10px;color:var(--muted);font-size:12px;font-weight:800}
+    .suggestion-dots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+    .suggestion-dot{width:7px;height:7px;border:0;border-radius:50%;background:#ccd6df;padding:0}
+    .suggestion-dot.active{background:var(--green)}
     .my-suggestion-item{border:1px solid var(--line);border-radius:14px;padding:17px;background:#fbfdfc}
     .my-suggestion-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
     .my-suggestion-station{display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:11px;font-weight:900}
@@ -75,7 +82,7 @@
     .suggestion-form textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:14px;resize:vertical}
     .suggestion-form textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 .2rem rgba(0,168,77,.1)}
     .suggestion-row{display:grid;grid-template-columns:180px 1fr auto;gap:10px;margin-top:11px}
-    .suggestion-row select,.suggestion-row input{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+    .suggestion-row select{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
     .suggestion-submit{border:0;border-radius:10px;background:var(--green);color:#fff;padding:0 18px;font-weight:900}
     .notice{display:none;margin-top:12px;padding:11px 13px;border-radius:10px;font-size:12px}
     .notice.show{display:block}.notice.success{background:var(--green-soft);color:var(--green-dark)}.notice.error{background:#fff0f0;color:#c92a2a}
@@ -159,11 +166,23 @@
             <h3><i class="bi bi-chat-square-text"></i> 서비스 건의사항</h3>
           </div>
 
-          <div class="my-suggestion-list" id="mySuggestionContainer">
-            <div class="empty-box suggestion-empty">
-              <i class="bi bi-chat-square-text"></i>
-              <strong>건의사항을 불러오는 중입니다.</strong>
+          <div class="my-suggestion-list">
+            <div class="suggestion-slider">
+              <button class="suggestion-nav" id="suggestionPrevBtn" type="button" aria-label="이전 건의사항">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <div id="mySuggestionContainer">
+                <div class="empty-box suggestion-empty">
+                  <i class="bi bi-chat-square-text"></i>
+                  <strong>건의사항을 불러오는 중입니다.</strong>
+                </div>
+              </div>
+              <button class="suggestion-nav" id="suggestionNextBtn" type="button" aria-label="다음 건의사항">
+                <i class="bi bi-chevron-right"></i>
+              </button>
             </div>
+            <div class="suggestion-page" id="suggestionPageText"></div>
+            <div class="suggestion-dots" id="suggestionDots"></div>
           </div>
 
           <form class="suggestion-form" id="suggestionForm">
@@ -172,7 +191,27 @@
               <select id="suggestionStation">
                 <option value="">관련 역 선택</option>
               </select>
-              <input type="text" id="suggestionTime" placeholder="관련 시간 예: 평일 18시">
+              <select id="suggestionTime" required>
+                <option value="">관련 시간 선택</option>
+                <option value="6">06:00</option>
+                <option value="7">07:00</option>
+                <option value="8">08:00</option>
+                <option value="9">09:00</option>
+                <option value="10">10:00</option>
+                <option value="11">11:00</option>
+                <option value="12">12:00</option>
+                <option value="13">13:00</option>
+                <option value="14">14:00</option>
+                <option value="15">15:00</option>
+                <option value="16">16:00</option>
+                <option value="17">17:00</option>
+                <option value="18">18:00</option>
+                <option value="19">19:00</option>
+                <option value="20">20:00</option>
+                <option value="21">21:00</option>
+                <option value="22">22:00</option>
+                <option value="23">23:00</option>
+              </select>
               <button class="suggestion-submit" type="submit">등록하기</button>
             </div>
             <div class="notice" id="suggestionNotice"></div>

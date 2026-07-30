@@ -909,6 +909,7 @@ def get_suggestions(
                 "station": station_name,
                 "created_at": suggestion.created_at,
                 "content": suggestion.content,
+                "suggestion_time": suggestion.suggestion_time,
                 "status": suggestion.status,
             }
             for suggestion, member_name, station_name in rows

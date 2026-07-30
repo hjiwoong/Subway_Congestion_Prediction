@@ -75,6 +75,19 @@ class FavoriteStationResponse(BaseResponse):
     created_at: datetime
 
 
+
+# =========================
+# 회원 건의사항 응답 모델
+# =========================
+class SuggestionResponse(BaseResponse):
+    id: int
+    station_id: int
+    station_name: str
+    suggestion_time: int | None = None
+    content: str
+    status: str
+    created_at: datetime
+
 # =========================
 # 관리자 통계 응답 모델
 # =========================
@@ -175,6 +188,7 @@ class AdminSuggestionResponse(BaseResponse):
     station: str
     created_at: datetime
     content: str
+    suggestion_time: int | None = None
     status: str
 
 
@@ -188,3 +202,19 @@ class AdminSuggestionListResponse(BaseResponse):
 class SuggestionStatusUpdateResponse(MessageResponse):
     id: int
     status: str
+
+
+# =========================
+# 사용자 예측 기록 응답 모델
+# =========================
+class PredictionHistoryResponse(BaseResponse):
+    id: int
+    station_id: int
+    station_name: str
+    predict_date: date
+    hour: int
+    predicted_count: float
+    congestion_level: str
+    congestion_ratio: float
+    model_version: str | None = None
+    created_at: datetime

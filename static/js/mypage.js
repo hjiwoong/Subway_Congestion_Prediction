@@ -5,6 +5,8 @@ const TARGET_STATIONS = [
 const token = localStorage.getItem("access_token");
 let mySuggestions = [];
 let favoriteStations = [];
+let predictionHistory = [];
+let currentSuggestionIndex = 0;
 
 if (!token) {
   alert("로그인이 필요한 페이지입니다.");
@@ -12,17 +14,6 @@ if (!token) {
   throw new Error("로그인이 필요합니다.");
 }
 
-function getJson(key, fallback = []) {
-  try {
-    const value = JSON.parse(localStorage.getItem(key));
-    return value ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-function setJson(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
 function normalizeLevel(level = "") {
   return level.replaceAll(" ", "");
 }
@@ -53,67 +44,84 @@ favoriteStationSelect.innerHTML += TARGET_STATIONS.map(name =>
 ).join("");
 
 function renderCounts() {
-  const history = getJson("prediction_history");
-
   document.getElementById("profileHistoryCount").textContent =
-    `${history.length}건`;
-
+    `${predictionHistory.length}건`;
   document.getElementById("profileFavoriteCount").textContent =
     `${favoriteStations.length}개`;
-
   document.getElementById("profileSuggestionCount").textContent =
     `${mySuggestions.length}건`;
 
-  document.getElementById("summaryHistory").textContent =
-    history.length;
-
-  document.getElementById("summaryFavorite").textContent =
-    favoriteStations.length;
-
-  document.getElementById("summarySuggestion").textContent =
-    mySuggestions.length;
+  document.getElementById("summaryHistory").textContent = predictionHistory.length;
+  document.getElementById("summaryFavorite").textContent = favoriteStations.length;
+  document.getElementById("summarySuggestion").textContent = mySuggestions.length;
 }
 
 function renderHistory() {
   const container = document.getElementById("historyContainer");
-  const history = getJson("prediction_history");
 
-  if (!history.length) {
+  if (!predictionHistory.length) {
     container.innerHTML = `
       <div class="empty-box">
         <i class="bi bi-clock-history"></i>
         <strong>저장된 예측 기록이 없습니다.</strong>
-        <p class="mb-0 mt-2">혼잡도를 예측하면 최근 기록이 여기에 표시됩니다.</p>
+        <p class="mb-0 mt-2">혼잡도를 예측하면 DB 기록이 여기에 표시됩니다.</p>
       </div>`;
     return;
   }
 
-  container.innerHTML = `<div class="history-list">${history.slice(0, 10).map((item, index) => `
+  container.innerHTML = `<div class="history-list">${predictionHistory.slice(0, 10).map(item => `
     <article class="history-item">
       <div>
-        <div class="history-station">${item.station_name || item.station || "-"}</div>
-        <div class="history-meta">${item.calculation_basis || "혼잡도 예측"}</div>
+        <div class="history-station">${item.station_name || "-"}</div>
+        <div class="history-meta">예상 ${Number(item.predicted_count || 0).toLocaleString("ko-KR")}명</div>
       </div>
-      <div class="history-meta">${item.target_date || item.date || "-"}</div>
+      <div class="history-meta">${item.predict_date || "-"}</div>
       <div class="history-meta">${String(item.hour ?? "-").padStart(2, "0")}:00</div>
       <div>
         <span class="level-badge level-${normalizeLevel(item.congestion_level)}">
           ${item.congestion_level || "-"}
         </span>
       </div>
-      <button class="history-delete" type="button" data-history-index="${index}" title="삭제">
+      <button class="history-delete" type="button" data-history-id="${item.id}" title="삭제">
         <i class="bi bi-trash3"></i>
       </button>
     </article>`).join("")}</div>`;
 
-  container.querySelectorAll("[data-history-index]").forEach(button => {
-    button.addEventListener("click", () => {
-      const next = getJson("prediction_history");
-      next.splice(Number(button.dataset.historyIndex), 1);
-      setJson("prediction_history", next);
-      renderAll();
-    });
+  container.querySelectorAll("[data-history-id]").forEach(button => {
+    button.addEventListener("click", () => deletePredictionHistory(button.dataset.historyId));
   });
+}
+
+async function loadPredictionHistory() {
+  try {
+    const response = await fetch("/prediction-history/me", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.detail || "예측 기록을 불러오지 못했습니다.");
+    }
+    predictionHistory = await response.json();
+  } catch (error) {
+    console.error(error);
+    predictionHistory = [];
+  }
+  renderCounts();
+  renderHistory();
+}
+
+async function deletePredictionHistory(historyId) {
+  if (!confirm("이 예측 기록을 삭제할까요?")) return;
+  const response = await fetch(`/prediction-history/${historyId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    alert(data.detail || "예측 기록 삭제에 실패했습니다.");
+    return;
+  }
+  await loadPredictionHistory();
 }
 
 function renderFavorites() {
@@ -326,98 +334,108 @@ function getSuggestionStatusText(status = "") {
   return "처리전";
 }
 
+function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
 function renderMySuggestions() {
   const container = document.getElementById("mySuggestionContainer");
+  const prevButton = document.getElementById("suggestionPrevBtn");
+  const nextButton = document.getElementById("suggestionNextBtn");
+  const pageText = document.getElementById("suggestionPageText");
+  const dots = document.getElementById("suggestionDots");
 
   if (!container) return;
 
   if (!mySuggestions.length) {
+    currentSuggestionIndex = 0;
     container.innerHTML = `
       <div class="empty-box suggestion-empty">
         <i class="bi bi-chat-square-text"></i>
         <strong>등록한 건의사항이 없습니다.</strong>
-        <p class="mb-0 mt-2">
-          아래 입력창에서 서비스 개선 의견을 남겨 주세요.
-        </p>
-      </div>
-    `;
+        <p class="mb-0 mt-2">아래 입력창에서 서비스 개선 의견을 남겨 주세요.</p>
+      </div>`;
+    if (prevButton) prevButton.disabled = true;
+    if (nextButton) nextButton.disabled = true;
+    if (pageText) pageText.textContent = "";
+    if (dots) dots.innerHTML = "";
     return;
   }
 
-  // API가 최신순을 보장하지 않아도 최신 등록 건의가 먼저 보이도록 정렬
-  const sortedSuggestions = [...mySuggestions].sort((a, b) => {
-    const aDate = new Date(
-      a.created_at || a.createdAt || a.registered_at || 0
-    ).getTime();
+  const sortedSuggestions = [...mySuggestions].sort((a, b) =>
+    new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  );
 
-    const bDate = new Date(
-      b.created_at || b.createdAt || b.registered_at || 0
-    ).getTime();
+  if (currentSuggestionIndex >= sortedSuggestions.length) {
+    currentSuggestionIndex = sortedSuggestions.length - 1;
+  }
 
-    return bDate - aDate;
-  });
-
-  // 마이페이지에는 최신 1건만 표시
-  const suggestion = sortedSuggestions[0];
-
-  const content =
-    suggestion.content ||
-    suggestion.message ||
-    suggestion.suggestion_content ||
-    "-";
-
-  const station =
-    suggestion.station_name ||
-    suggestion.station ||
-    "전체 서비스";
-
-  const relatedTime =
-    suggestion.suggestion_time ||
-    suggestion.related_time ||
-    "-";
-
-  const status =
-    suggestion.status ||
-    suggestion.processing_status ||
-    "처리전";
-
-  const createdAt =
-    suggestion.created_at ||
-    suggestion.createdAt ||
-    suggestion.registered_at ||
-    suggestion.created_date ||
-    "-";
+  const suggestion = sortedSuggestions[currentSuggestionIndex];
+  const content = suggestion.content || "-";
+  const station = suggestion.station_name || suggestion.station || "전체 서비스";
+  const relatedTime = suggestion.suggestion_time != null
+    ? `${String(suggestion.suggestion_time).padStart(2, "0")}:00`
+    : "-";
+  const status = suggestion.status || "처리전";
+  const createdAt = suggestion.created_at || "-";
 
   container.innerHTML = `
     <article class="my-suggestion-item">
       <div class="my-suggestion-main">
         <div class="my-suggestion-top">
-          <span class="my-suggestion-station">${station}</span>
+          <span class="my-suggestion-station">${escapeHtml(station)}</span>
           <span class="suggestion-status ${getSuggestionStatusClass(status)}">
             ${getSuggestionStatusText(status)}
           </span>
         </div>
-
         <strong class="my-suggestion-title">
-          ${content.length > 45 ? `${content.slice(0, 45)}...` : content}
+          ${escapeHtml(content.length > 45 ? `${content.slice(0, 45)}...` : content)}
         </strong>
-
-        <p class="my-suggestion-content">${content}</p>
+        <p class="my-suggestion-content">${escapeHtml(content)}</p>
       </div>
-
       <div class="my-suggestion-meta">
-        <span>
-          <i class="bi bi-clock"></i>
-          ${relatedTime}
-        </span>
-        <span>
-          <i class="bi bi-calendar3"></i>
-          ${formatSuggestionDate(createdAt)}
-        </span>
+        <span><i class="bi bi-clock"></i>${escapeHtml(relatedTime)}</span>
+        <span><i class="bi bi-calendar3"></i>${formatSuggestionDate(createdAt)}</span>
       </div>
-    </article>
-  `;
+    </article>`;
+
+  if (prevButton) prevButton.disabled = currentSuggestionIndex === 0;
+  if (nextButton) nextButton.disabled = currentSuggestionIndex === sortedSuggestions.length - 1;
+  if (pageText) pageText.textContent = `${currentSuggestionIndex + 1} / ${sortedSuggestions.length}`;
+  if (dots) {
+    dots.innerHTML = sortedSuggestions.map((_, index) => `
+      <button type="button" class="suggestion-dot ${index === currentSuggestionIndex ? "active" : ""}"
+        data-suggestion-index="${index}" aria-label="${index + 1}번째 건의사항"></button>`).join("");
+    dots.querySelectorAll("[data-suggestion-index]").forEach(button => {
+      button.addEventListener("click", () => {
+        currentSuggestionIndex = Number(button.dataset.suggestionIndex);
+        renderMySuggestions();
+      });
+    });
+  }
 }
+
+const suggestionPrevBtn = document.getElementById("suggestionPrevBtn");
+const suggestionNextBtn = document.getElementById("suggestionNextBtn");
+
+suggestionPrevBtn?.addEventListener("click", () => {
+  if (currentSuggestionIndex > 0) {
+    currentSuggestionIndex -= 1;
+    renderMySuggestions();
+  }
+});
+
+suggestionNextBtn?.addEventListener("click", () => {
+  if (currentSuggestionIndex < mySuggestions.length - 1) {
+    currentSuggestionIndex += 1;
+    renderMySuggestions();
+  }
+});
 
 async function loadMySuggestions() {
   try {
@@ -439,6 +457,7 @@ async function loadMySuggestions() {
     }
 
     mySuggestions = await response.json();
+    currentSuggestionIndex = 0;
     renderCounts();
     renderMySuggestions();
 
@@ -472,8 +491,7 @@ document
 
     const suggestionTime = document
       .getElementById("suggestionTime")
-      .value
-      .trim();
+      .value;
 
     const token = localStorage.getItem("access_token");
 
@@ -490,6 +508,16 @@ document
 
     if (!content) {
       showNotice("건의 내용을 입력해 주세요.", "error");
+      return;
+    }
+
+    if (!Number.isInteger(suggestionTime) || suggestionTime < 6 || suggestionTime > 23) {
+      showNotice("관련 시간을 06:00~23:00 중에서 선택해 주세요.", "error");
+      return;
+    }
+
+    if (!suggestionTime) {
+      showNotice("관련 시간을 선택해 주세요.", "error");
       return;
     }
 
@@ -511,7 +539,7 @@ document
 
         body: JSON.stringify({
           station_name: station,
-          suggestion_time: suggestionTime || null,
+          suggestion_time: suggestionTime,
           content: content,
         }),
       });
@@ -550,11 +578,22 @@ document
     }
   });
 
-document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-  if (!getJson("prediction_history").length) return;
-  if (!confirm("저장된 예측 기록을 모두 삭제할까요?")) return;
-  setJson("prediction_history", []);
-  renderAll();
+document.getElementById("clearHistoryBtn").addEventListener("click", async () => {
+  if (!predictionHistory.length) return;
+  if (!confirm("DB에 저장된 내 예측 기록을 모두 삭제할까요?")) return;
+
+  const response = await fetch("/prediction-history/me/all", {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    alert(data.detail || "예측 기록 전체 삭제에 실패했습니다.");
+    return;
+  }
+
+  await loadPredictionHistory();
 });
 
 document.getElementById("logoutAction").addEventListener("click", () => {
@@ -571,5 +610,6 @@ function renderAll() {
   renderMySuggestions();
 }
 renderAll();
+loadPredictionHistory();
 loadFavorites();
 loadMySuggestions();
