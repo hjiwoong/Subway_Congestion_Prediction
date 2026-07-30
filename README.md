@@ -295,10 +295,130 @@ Optuna를 이용하여
 ---
 # Database
 
-## ERD
-<img src="img/erd.png" width="700">
+# 🗄️ Database ERD
+
+서울시 지하철 혼잡도 예측 시스템에서 사용하는 데이터베이스 구조입니다.
+
+사용자 정보, 즐겨찾기, 예측 기록을 관리하며 지하철역을 중심으로
+생활인구, 상권, 학교, 행사, 시간대별 이용량, 기상 데이터를 통합하여
+혼잡도 예측 모델의 학습 및 서비스에 활용합니다.
 
 ---
+
+# 📂 데이터베이스 구성
+
+```text
+👤 사용자 관리
+├── user
+├── favorite_station
+├── suggestion
+└── prediction_history
+
+🚇 역 기반 데이터
+├── subway_station
+├── subway_hourly
+├── subway_population_processed
+├── subway_school_processed
+├── subway_store_processed
+└── event
+
+🌦 외부 환경 데이터
+├── weather_processed
+└── holidays
+
+📝 기타
+└── user_event
+```
+
+---
+
+# 👤 사용자 관리
+
+| 테이블 | 설명 | 주요 컬럼                                                                                                                   |
+|:---|:---|:------------------------------------------------------------------------------------------------------------------------|
+| `user` | 회원 정보 | id, email, hashed_password, name, role, is_active, last_login_at, created_at                                            |
+| `favorite_station` | 즐겨찾기 역 | id, user_id(FK), station_id(FK), created_at                                                                             |
+| `suggestion` | 사용자 건의사항 | id, user_id(FK), station_id(FK), content, suggestion_time, status, created_at                                           |
+| `prediction_history` | 혼잡도 예측 기록 | id, user_id(FK), station_id(FK), predict_date, hour, predicted_count, congestion_level, congestion_ratio, model_version |
+
+---
+
+# 🚇 역 기반 데이터
+
+| 테이블 | 설명 | 주요 컬럼 |
+|:---|:---|:---|
+| `subway_station` | 지하철역 기본 정보 | id, station_name, line, lat, lng |
+| `subway_hourly` | 시간대별 승객 수 | id, station_id(FK), use_date, hour, passenger_count |
+| `subway_population_processed` | 생활인구 데이터 | id, year, quarter, station_id(FK), 성별·연령별·시간대별 인구 |
+| `subway_school_processed` | 학교 수 집계 | id, station_id(FK), elementary_count, middle_count, high_count, university_count |
+| `subway_store_processed` | 상권 매출 데이터 | id, year, quarter, station_id(FK), service_name, 요일별·시간대별 매출 |
+| `event` | 행사 정보 | id, station_id(FK), event_name, district, start_date, end_date, event_count |
+
+---
+
+# 🌦 외부 환경 데이터
+
+| 테이블 | 설명 | 주요 컬럼 |
+|:---|:---|:---|
+| `weather_processed` | 기상 정보 | id, date, temp, rainfall, wind_speed, humid, snowfall |
+| `holidays` | 공휴일 정보 | holiday_date, holiday_name |
+
+---
+
+# 📝 기타
+
+| 테이블 | 설명 | 주요 컬럼 |
+|:---|:---|:---|
+| `user_event` | 사용자 문의 | id, member_name, station, content, status, created_at |
+
+---
+
+# 🔗 테이블 관계
+
+### 👤 사용자
+
+- `user` **1 : N** `favorite_station`
+- `user` **1 : N** `suggestion`
+- `user` **1 : N** `prediction_history`
+
+---
+
+### 🚇 지하철역
+
+- `subway_station` **1 : N** `favorite_station`
+- `subway_station` **1 : N** `suggestion`
+- `subway_station` **1 : N** `prediction_history`
+- `subway_station` **1 : N** `subway_hourly`
+- `subway_station` **1 : N** `subway_population_processed`
+- `subway_station` **1 : 1** `subway_school_processed`
+- `subway_station` **1 : N** `subway_store_processed`
+- `subway_station` **1 : N** `event`
+
+---
+
+# 🔐 주요 제약조건
+
+| 테이블 | 제약조건 |
+|:---|:---|
+| `favorite_station` | UNIQUE(user_id, station_id) |
+| `subway_hourly` | UNIQUE(station_id, use_date, hour) |
+| `subway_population_processed` | UNIQUE(year, quarter, station_id) |
+| `subway_school_processed` | UNIQUE(station_id) |
+| `subway_store_processed` | UNIQUE(year, quarter, station_id, service_name) |
+| `event` | UNIQUE(station_id, event_name, start_date) |
+| `weather_processed` | UNIQUE(date) |
+
+---
+
+# 📊 ERD
+
+<p align="center">
+    <img src="img/subway_schema.png" width="700">
+</p>
+
+<p align="center">
+    <b>서울시 지하철 혼잡도 예측 시스템 데이터베이스 구조</b>
+</p>
 
 ## 주요 엔드포인트
 
