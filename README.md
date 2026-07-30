@@ -1,14 +1,7 @@
 # 서울 지하철 승객 수 예측 시스템 (Subway Passenger Prediction System)
 
 > **공공데이터와 머신러닝을 활용한 서울 지하철 시간대별 승객 수 예측 웹 서비스**
-
-![Python](https://img.shields.io/badge/Python-3.12-blue)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)
-![MySQL](https://img.shields.io/badge/MySQL-8.0-orange)
-![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-ML-yellow)
-![LightGBM](https://img.shields.io/badge/LightGBM-Boosting-success)
-![XGBoost](https://img.shields.io/badge/XGBoost-ML-red)
-
+> 
 ---
 
 # 프로젝트 소개
@@ -304,6 +297,78 @@ Optuna를 이용하여
 
 ## ERD
 <img src="img/erd.png" width="700">
+
+---
+
+## 주요 엔드포인트
+
+**회원 / 인증**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| POST | `/users/signup` | 회원가입 |
+| POST | `/users/login` | 로그인 (JWT 발급) |
+<br>
+
+**지하철 / 혼잡도 예측**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/stations` | 지하철역 목록 및 정보 조회 |
+| GET | `/stations/{station_id}/hourly` | 역별 시간대별 혼잡도 데이터 조회 |
+| POST | `/subway/predict` | 조건별 지하철 혼잡도 예측 |
+| GET | `/api/predict/stations` | 혼잡도 예측 대상 역 목록 조회 |
+| POST | `/api/predict` | 날짜 및 시간 조건 기반 혼잡도 예측 |
+<br>
+
+**관심역**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/favorites` | 관심역 목록 조회 |
+| POST | `/favorites` | 관심역 추가 |
+| DELETE | `/favorites/{favorite_id}` | 관심역 삭제 |
+<br>
+
+**건의사항**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| POST | `/suggestions` | 건의사항 등록 |
+| GET | `/suggestions/me` | 작성한 건의사항 목록 조회 |
+<br>
+
+**관리자**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/admin/stats/summary` | 시스템 대시보드 요약 통계 |
+| GET | `/admin/stats/predictions` | 예측 수행 통계 조회 |
+| GET | `/admin/stats/model-performance` | AI 모델 성능 지표(MAE/RMSE) 조회 |
+| GET | `/admin/stats/holdout-scatter` | 홀드아웃 검증 산점도 데이터 조회 |
+| GET | `/admin/stats/daily-turnover` | 일별 이용자 수 및 회전율 통계 |
+| GET | `/admin/stats/hourly-congestion` | 시간대별 평균 혼잡도 통계 |
+| GET | `/admin/stats/monthly-turnover` | 월별 이용자 수 및 회전율 통계 |
+| GET | `/admin/stats/station-issues` | 지하철역별 이슈 현황 조회 |
+| GET | `/admin/users` | 회원 목록 조회 |
+| PATCH | `/admin/users/{user_id}/role` | 회원 권한 변경 |
+| PATCH | `/admin/users/{user_id}/status` | 회원 계정 상태 변경 |
+| DELETE | `/admin/users/{user_id}` | 회원 강제 탈퇴/삭제 |
+| GET | `/admin/events` | 이벤트 목록 조회 |
+| POST | `/admin/events` | 이벤트 등록 |
+| DELETE | `/admin/events/{event_id}` | 이벤트 삭제 |
+| GET | `/admin/suggestions` | 전체 건의사항 목록 조회 |
+| PATCH | `/admin/suggestions/{suggestion_id}` | 건의사항 처리 상태 변경 |
+<br>
+
+**기본 페이지 라우트**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/` | 메인페이지 |
+| GET | `/predict` | 혼잡도 예측 화면 |
+| GET | `/mypage` | 마이페이지 화면 |
+| GET | `/admin` | 관리자 대시보드 화면 |
 
 ---
 
