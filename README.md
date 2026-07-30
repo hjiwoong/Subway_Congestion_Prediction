@@ -305,34 +305,7 @@ Optuna를 이용하여
 
 ---
 
-# 📂 데이터베이스 구성
-
-```text
-👤 사용자 관리
-├── user
-├── favorite_station
-├── suggestion
-└── prediction_history
-
-🚇 역 기반 데이터
-├── subway_station
-├── subway_hourly
-├── subway_population_processed
-├── subway_school_processed
-├── subway_store_processed
-└── event
-
-🌦 외부 환경 데이터
-├── weather_processed
-└── holidays
-
-📝 기타
-└── user_event
-```
-
----
-
-# 👤 사용자 관리
+# 사용자 관리
 
 | 테이블 | 설명 | 주요 컬럼                                                                                                                   |
 |:---|:---|:------------------------------------------------------------------------------------------------------------------------|
@@ -343,7 +316,7 @@ Optuna를 이용하여
 
 ---
 
-# 🚇 역 기반 데이터
+# 역 기반 데이터
 
 | 테이블 | 설명 | 주요 컬럼 |
 |:---|:---|:---|
@@ -356,7 +329,7 @@ Optuna를 이용하여
 
 ---
 
-# 🌦 외부 환경 데이터
+# 외부 환경 데이터
 
 | 테이블 | 설명 | 주요 컬럼 |
 |:---|:---|:---|
@@ -365,7 +338,7 @@ Optuna를 이용하여
 
 ---
 
-# 📝 기타
+# 기타
 
 | 테이블 | 설명 | 주요 컬럼 |
 |:---|:---|:---|
@@ -373,7 +346,7 @@ Optuna를 이용하여
 
 ---
 
-# 🔗 테이블 관계
+# 테이블 관계
 
 ### 👤 사용자
 
@@ -383,7 +356,7 @@ Optuna를 이용하여
 
 ---
 
-### 🚇 지하철역
+### 지하철역
 
 - `subway_station` **1 : N** `favorite_station`
 - `subway_station` **1 : N** `suggestion`
@@ -396,7 +369,7 @@ Optuna를 이용하여
 
 ---
 
-# 🔐 주요 제약조건
+# 주요 제약조건
 
 | 테이블 | 제약조건 |
 |:---|:---|
@@ -410,10 +383,10 @@ Optuna를 이용하여
 
 ---
 
-# 📊 ERD
+# ERD
 
 <p align="center">
-    <img src="img/subway_schema.png" width="700">
+    <img src="img/subway_erd.png" width="700">
 </p>
 
 <p align="center">
