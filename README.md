@@ -386,7 +386,7 @@ Optuna를 이용하여
 # ERD
 
 <p align="center">
-    <img src="img/subway_erd.png" width="2000">
+    <img src="img/subway_erd.png" width="5000">
 </p>
 
 <p align="center">
