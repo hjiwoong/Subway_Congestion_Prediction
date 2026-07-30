@@ -489,9 +489,9 @@ document
       .getElementById("suggestionStation")
       .value;
 
-    const suggestionTime = document
-      .getElementById("suggestionTime")
-      .value;
+    const suggestionTime = Number(
+      document.getElementById("suggestionTime").value
+    );
 
     const token = localStorage.getItem("access_token");
 
@@ -511,13 +511,13 @@ document
       return;
     }
 
-    if (!Number.isInteger(suggestionTime) || suggestionTime < 6 || suggestionTime > 23) {
-      showNotice("관련 시간을 06:00~23:00 중에서 선택해 주세요.", "error");
+    if (!suggestionTime) {
+      showNotice("관련 시간을 선택해 주세요.", "error");
       return;
     }
 
-    if (!suggestionTime) {
-      showNotice("관련 시간을 선택해 주세요.", "error");
+    if (suggestionTime < 6 || suggestionTime > 23) {
+      showNotice("관련 시간을 06:00~23:00 중에서 선택해 주세요.", "error");
       return;
     }
 

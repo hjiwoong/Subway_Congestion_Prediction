@@ -3,7 +3,6 @@
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -11,6 +10,7 @@ from sqlalchemy.orm import Session
 from auth.dependencies import get_current_user
 from database.db_connection import get_session
 from models.models import Suggestion, SubwayStation, User
+from schemas.request import SuggestionCreateRequest
 
 
 logger = logging.getLogger(__name__)
@@ -19,28 +19,6 @@ router = APIRouter(
     prefix="/suggestions",
     tags=["건의사항"],
 )
-
-
-class SuggestionCreateRequest(BaseModel):
-    station_name: str = Field(
-        ...,
-        min_length=1,
-        max_length=60,
-        description="건의 대상 지하철역",
-    )
-
-    suggestion_time: str | None = Field(
-        default=None,
-        max_length=50,
-        description="관련 시간",
-    )
-
-    content: str = Field(
-        ...,
-        min_length=1,
-        max_length=1000,
-        description="건의 내용",
-    )
 
 
 # =========================
@@ -91,15 +69,10 @@ def create_suggestion(
             detail="선택한 지하철역을 찾을 수 없습니다.",
         )
 
-    if body.suggestion_time:
-        suggestion_time = body.suggestion_time.strip()
-
-        if suggestion_time:
-            content = f"[관련 시간: {suggestion_time}] {content}"
-
     suggestion = Suggestion(
         user_id=current_user.id,
         station_id=station.id,
+        suggestion_time=body.suggestion_time,
         content=content,
         status="처리전",
     )
@@ -126,6 +99,7 @@ def create_suggestion(
         "user_id": suggestion.user_id,
         "station_id": suggestion.station_id,
         "station_name": station.station_name,
+        "suggestion_time": suggestion.suggestion_time,
         "content": suggestion.content,
         "status": suggestion.status,
         "created_at": suggestion.created_at,
@@ -147,6 +121,7 @@ def get_my_suggestions(
     rows = session.execute(
         select(
             Suggestion.id,
+            Suggestion.suggestion_time,
             Suggestion.content,
             Suggestion.status,
             Suggestion.created_at,
@@ -164,6 +139,7 @@ def get_my_suggestions(
         {
             "id": row.id,
             "station_name": row.station_name,
+            "suggestion_time": row.suggestion_time,
             "content": row.content,
             "status": row.status,
             "created_at": row.created_at,

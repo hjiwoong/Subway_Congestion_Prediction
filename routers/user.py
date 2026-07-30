@@ -2,6 +2,7 @@
 
 import logging
 import time
+from datetime import datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import delete, select
@@ -146,6 +147,9 @@ def login_user_handler(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="비활성화된 계정입니다.",
         )
+
+    user.last_login_at = datetime.now()
+    session.commit()
 
     access_token = create_access_token(
         user_id=user.id,
