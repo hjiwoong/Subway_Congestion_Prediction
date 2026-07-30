@@ -1,7 +1,10 @@
 # 서울 지하철 승객 수 예측 시스템 (Subway Passenger Prediction System)
 
 > **공공데이터와 머신러닝을 활용한 서울 지하철 시간대별 승객 수 예측 웹 서비스**
-> 
+> **Railway 배포**
+> - 서비스 : https://subproject-production.up.railway.app
+  - Swagger : https://subproject-production.up.railway.app/docs
+
 ---
 
 # 프로젝트 소개
@@ -491,104 +494,52 @@ Optuna를 이용하여
 
 ---
 
-# 실행 방법
+# :mag:팀 전체 회고록
 
-## 프로젝트 다운로드
+**잘한 점(공통)**
+- 각자 맡은 역할에 대한 임무를 성실히 수행함
+- 다양한 머신러닝 알고리즘의 고루 분배와 체계적인 실험 진행을 진행함
+- 적극적인 Optuna 활용을 통해 수동적인 튜닝에 의존하지 않고 자동화된 최적화 기법을 구현해 모델 성능 최적화 및 극대화 기반을 기여함
+- HTML 디자인이 실제로 서비스(Google, Naver 등...)하는 것과 유사하고 깔끔하면서 현대적이게 구현하였음
 
-```bash
-git clone https://github.com/KWU-Subway/sub_project.git
-```
+**잘한 점(ML)**
+- 과거 패턴 통계표를 통해서 데이터 누수가 발생하지 않도록 설계함
+- 충실한 EDA - 각각의 데이터(시간대, 요일, 역별 패턴 시각화, 중복된 데이터 검증 및 병합, 결측 요약까지 완벽하다고 생각함)
+- 준수한 최적화 - 지속적인 튜닝을 통해 오차율을 최대한 낮춤
 
-## 가상환경 생성
+**잘한 점(프론트 및 백엔드)**
+- 컨셉에 맞는 UI - 2호선 데이터만을 사용하는 것을 고려해 2호선 색상(#00B140)을 사용하였음
+- 관리자 메뉴가 실제 서비스와 유사한 수준으로 설계함(서비스 현황에 대한 자세한 내용, 회원 관리, 이벤트 및 회원 관리 등 기능이 잘 구현됨)
+- 데스크톱 및 모바일 반응형 대응이 잘 갖춰짐
 
-```bash
-python -m venv .venv
-```
+**아쉬운 점**
+- ChatGPT, Gemini, Claude 등 AI에 대한 의존도가 높았던 것
+- HTML : 관리자 대시보드를 모바일 비율로 볼 경우 [사용자 화면], [로그아웃] 버튼이 상단 헤더(nav-container) 영역을 벗어남
 
-Windows
+**다음 프로젝트에 적용할 것**
+- 비밀번호 변경 서비스
+- 사용자가 직접 건의사항 수정 및 제거하는 기능
+- 통계 대시보드 카드 클릭 시 바로가기 기능
 
-```bash
-.venv\Scripts\activate
-```
+**팀원별 실험 기록**
+| 팀원(가나다순) | 실험 내용 | 주요 발견 |
+|----------------|----------|----------|
+| 서동명 | 팀원이 각자 실험한 LR, RF, XG, LGBM에 대한 비교 및 추가적인 파라미터 튜닝과 보정 | 개별 모델 튜닝 결과를 통합·비교하여 최종 앙상블이나 상위 성능 모델 선정에 기여한 인사이트(예: 특정 모델의 잔차 분석 결과 및 보정 효과) 기록
+| 김민지 | LinearRegression + 파라미터 튜닝 | 선형 모델 특성상 하이퍼파라미터 튜닝(규제 등)에 따른 성능 변화 폭이 크지 않음을 확인, 혹은 다중공선성이나 스케일링 전처리가 모델 성능에 미치는 영향 기록
+| 김지수 | RandomForest + 파라미터 튜닝 | n_estimators, max_depth 등 주요 파라미터 조율에 따른 과적합(Overfitting) 방지 효과 및 OOB(Out-of-Bag) 점수 변화 추이 기록
+| 김태환 | XGBoost + 파라미터 튜닝 | 학습률(learning_rate)과 트리 깊이(max_depth) 조정을 통한 학습 속도 및 평가지표(RMSE, MAE 등)의 개선 여부 기록
+| 전지웅 | LightGBM + 파라미터 튜닝 | 리프 노드 수(num_leaves) 및 min_child_samples 조율에 따른 학습 속도 향상 및 성능 최적화 결과 기록
+| 홍성민 | 각각 Optuna 구현 | Optuna를 활용한 자동 최적화 결과, 수동 튜닝 대비 탐색 시간 효율성 및 각 모델별 최적의 하이퍼파라미터 조합(Best Parameters) 도출 기록
 
-## 패키지 설치
-
-```bash
-pip install -r requirements.txt
-```
-
-## 서버 실행
-
-```bash
-uvicorn main:app --reload
-```
-
-Swagger
-
-```
-http://127.0.0.1:8000/docs
-```
+**사용한 앙상블 방식과 결과**
+| 앙상블 방식 | 구성 모델 | RMSLE |
+|----------------|----------|----------|
+| Boosting | LightGBM(약한 학습기 - Weak Learner, 결정 트리 - Decision Tree)| 0.170042 |
+| Bagging, 부트스트랩 aggregating | RandomForest, 결정 트리(Decision Tree) | 0.175047 |
+| Boosting, Extreme Gradient Boosting | XGBoost(약한 학습기 - Weak Learner, 결정 트리 - Decision Tree) | 0.181533 |
+| 단일 모델(미적용) | LinearRegression, 선형 회귀 단일 모델 | 0.496357 |
 
 ---
-
-## ⚙환경 변수 설정
-
-프로젝트 루트에 `.env` 파일을 생성한 후 아래 내용을 입력합니다.
-
-> **주의**
-> - `.env` 파일에는 API 키와 비밀번호 등 민감한 정보가 포함되므로 GitHub에 업로드하지 않습니다.
-> - 저장소에는 `.env.example`만 포함되어 있습니다.
-
-```env
-# =============================================
-# Database
-# =============================================
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=your_mysql_username
-DB_PASSWORD=your_mysql_password
-DB_NAME=subway_project
-
-# =============================================
-# Seoul Open Data API
-# =============================================
-# 서울시 지하철 호선별 역별 시간대별 승하차 인원 정보
-SEOUL_API_KEY=your_seoul_api_key
-
-# 서울시 실시간 도시데이터
-SEOUL_ALL_API_KEY=your_seoul_all_api_key
-
-# =============================================
-# JWT
-# =============================================
-SECRET_KEY=your_secret_key
-
-# =============================================
-# Kakao Map API
-# =============================================
-# 5회차 구현 시 사용
-KAKAO_API_KEY=your_kakao_api_key
-
-# =============================================
-# MLflow (Optional)
-# =============================================
-MLFLOW_TRACKING_URI=http://127.0.0.1:5000
-```
-
-### 환경 변수 설명
-
-| 변수명 | 설명 |
-|--------|------|
-| `DB_HOST` | MySQL 서버 주소 |
-| `DB_PORT` | MySQL 포트 번호 |
-| `DB_USER` | MySQL 사용자 이름 |
-| `DB_PASSWORD` | MySQL 비밀번호 |
-| `DB_NAME` | 사용할 데이터베이스 이름 |
-| `SEOUL_API_KEY` | 서울 열린데이터광장 지하철 API 키 |
-| `SEOUL_ALL_API_KEY` | 서울 열린데이터광장 실시간 도시데이터 API 키 |
-| `SECRET_KEY` | JWT 토큰 생성에 사용하는 시크릿 키 |
-| `KAKAO_API_KEY` | 카카오맵 API 키 |
-| `MLFLOW_TRACKING_URI` | MLflow Tracking Server 주소(선택) |
 
 ---
 
@@ -606,8 +557,6 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000
 
 # Railway 배포
 
-https://subproject-production.up.railway.app
-https://subproject-production.up.railway.app/docs
 
 ---
 
