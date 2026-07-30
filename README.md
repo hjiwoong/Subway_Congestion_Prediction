@@ -510,7 +510,7 @@ https://subproject-production.up.railway.app/docs
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/suggestions.jpg" width="500"></td>
+      <td align="center"><img src="img/suggestions.jpg" width="1000"></td>
       <td>
         <b>건의사항</b>
         <ul>
