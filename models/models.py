@@ -100,8 +100,8 @@ class Suggestion(Base):
     status: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
-        default="처리중",
-        server_default="처리중",
+        default="처리전",
+        server_default="처리전",
     )
 
     created_at: Mapped[datetime] = mapped_column(

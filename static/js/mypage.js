@@ -284,7 +284,8 @@ function getSuggestionStatusClass(status = "") {
   if (
     normalized === "completed" ||
     normalized === "완료" ||
-    normalized === "답변완료"
+    normalized === "답변완료" ||
+    normalized === "처리완료"
   ) {
     return "suggestion-status-completed";
   }
@@ -297,6 +298,7 @@ function getSuggestionStatusClass(status = "") {
     return "suggestion-status-reviewing";
   }
 
+  // "처리전"(등록 직후 기본 상태)을 포함해 그 외 모든 값은 접수 상태로 처리
   return "suggestion-status-received";
 }
 
@@ -306,7 +308,8 @@ function getSuggestionStatusText(status = "") {
   if (
     normalized === "completed" ||
     normalized === "완료" ||
-    normalized === "답변완료"
+    normalized === "답변완료" ||
+    normalized === "처리완료"
   ) {
     return "처리완료";
   }
@@ -316,10 +319,11 @@ function getSuggestionStatusText(status = "") {
     normalized === "검토중" ||
     normalized === "처리중"
   ) {
-    return "검토중";
+    return "처리중";
   }
 
-  return "접수완료";
+  // "처리전" 등 관리자가 아직 확인하지 않은 상태
+  return "처리전";
 }
 
 function renderMySuggestions() {
@@ -375,7 +379,7 @@ function renderMySuggestions() {
   const status =
     suggestion.status ||
     suggestion.processing_status ||
-    "접수완료";
+    "처리전";
 
   const createdAt =
     suggestion.created_at ||

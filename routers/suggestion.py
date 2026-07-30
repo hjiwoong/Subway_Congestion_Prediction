@@ -101,7 +101,7 @@ def create_suggestion(
         user_id=current_user.id,
         station_id=station.id,
         content=content,
-        status="처리중",
+        status="처리전",
     )
 
     try:

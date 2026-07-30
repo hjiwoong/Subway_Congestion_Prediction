@@ -53,7 +53,13 @@ class EventCreate(BaseModel):
 
 
 class SuggestionStatusUpdate(BaseModel):
-    status: Literal["처리중", "처리완료"]
+    status: Literal["처리전", "처리중", "처리완료"]
+
+
+# 건의사항 상태 흐름: 회원이 등록하면 '처리전' → 관리자가 확인하면 '처리중'
+# → 처리를 끝내면 '처리완료'. (신규 등록 시 기본값 '처리전'은
+# Suggestion 모델의 status 컬럼 default 및 건의사항 등록 API에서 설정합니다.)
+SUGGESTION_STATUS_FLOW = ["처리전", "처리중", "처리완료"]
 
 
 # ---------------------------------------------------------------------
@@ -618,7 +624,7 @@ def get_station_issues(
         pending_count = session.scalar(
             select(func.count(Suggestion.id)).where(
                 Suggestion.station_id == station.id,
-                Suggestion.status == "처리중",
+                Suggestion.status.in_(["처리전", "처리중"]),
             )
         ) or 0
 

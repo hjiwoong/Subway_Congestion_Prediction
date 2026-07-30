@@ -448,7 +448,96 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:5000
 
 # Railway 배포
 
-subproject-production.up.railway.app
+https://subproject-production.up.railway.app
 https://subproject-production.up.railway.app/docs
+
+---
+
+---
+
+# Swagger
+<table>
+
+  <tbody>
+    <tr>
+      <td align="center"><img src="img/subway.jpg" width="350"></td>
+      <td>
+        <b>지하철 기본정보</b>
+        <ul>
+          <li>전체 지하철역 목록 조회 및 역별 시간대별 혼잡도 데이터 제공</li>
+          <li>지하철역 혼잡도 예측 요청 처리</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td align="center"><img src="img/user.jpg" width="350"></td>
+      <td>
+        <b>사용자 가입정보</b>
+        <ul>
+          <li>신규 회원가입 처리 (<code>/users/signup</code>)</li>
+          <li>로그인 및 인증 토큰(JWT) 발급 (<code>/users/login</code>)</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td align="center"><img src="img/admin1.jpg" width="350"></td>
+      <td>
+        <b>관리자 정보 (통계 및 모니터링)</b>
+        <ul>
+          <li>시스템 요약, 모델 성능 지표(MAE/RMSE), 시간대별/일별/월별 혼잡도 통계 조회</li>
+          <li>홀드아웃 검증 산점도 및 역사 이슈 현황 모니터링</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td align="center"><img src="img/admin2.jpg" width="350"></td>
+      <td>
+        <b>관리자 데이터 관리</b>
+        <ul>
+          <li>사용자 권한/상태 변경 및 계정 삭제</li>
+          <li>공지사항/이벤트 등록 및 삭제, 사용자 건의사항 처리 상태 변경</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td align="center"><img src="img/predict2.jpg" width="350"></td>
+      <td>
+        <b>혼잡도 예측</b>
+        <ul>
+          <li>예측 대상 지하철역 목록 조회</li>
+          <li>날짜 및 시간 조건 기반의 미래 혼잡도 예측 API</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td align="center"><img src="img/suggestions.jpg" width="350"></td>
+      <td>
+        <b>건의사항</b>
+        <ul>
+          <li>사용자 건의사항 작성 및 제출</li>
+          <li>내가 작성한 건의사항 목록 조회</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td align="center"><img src="img/favorites.jpg" width="350"></td>
+      <td>
+        <b>관심역</b>
+        <ul>
+          <li>즐겨찾기(관심 역) 목록 조회, 추가 및 삭제 기능</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td align="center"><img src="img/default.jpg" width="350"></td>
+      <td>
+        <b>기본값 (페이지 라우트)</b>
+        <ul>
+          <li>관리자 대시보드, 예측 페이지, 마이페이지, 메인(Index) 웹 페이지 라우팅</li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
 
 ---

@@ -2316,10 +2316,19 @@
     // ==========================================
     // 3. 회원 건의사항 - MySQL 유저 건의사항 테이블 연동 (mypage.html에서 등록됨)
     // ==========================================
+    // 건의사항 상태 흐름: 회원 등록 시 '처리전' → 관리자 확인 시 '처리중' → 처리 종료 시 '처리완료'
+    const SUGGESTION_STATUS_FLOW = ["처리전", "처리중", "처리완료"];
+    const SUGGESTION_STATUS_BADGE_CLASS = {
+        "처리전": "badge-secondary",
+        "처리중": "badge-warning",
+        "처리완료": "badge-success",
+    };
+
     function getSuggestionStatusBadge(item) {
-        const isDone = item.status === "처리완료";
-        return `<button type="button" class="badge ${isDone ? "badge-success" : "badge-warning"}" style="border:none;cursor:pointer;" onclick="toggleSuggestionStatus(${item.id}, '${item.status}')" title="클릭하여 상태 변경">
-                    ${isDone ? "처리완료" : "처리중"}
+        const status = SUGGESTION_STATUS_FLOW.includes(item.status) ? item.status : "처리전";
+        const badgeClass = SUGGESTION_STATUS_BADGE_CLASS[status];
+        return `<button type="button" class="badge ${badgeClass}" style="border:none;cursor:pointer;" onclick="toggleSuggestionStatus(${item.id}, '${status}')" title="클릭하여 다음 상태로 변경">
+                    ${status}
                 </button>`;
     }
 
@@ -2381,9 +2390,24 @@
         }
     }
 
-    // 상태 뱃지 클릭 시 처리중 ↔ 처리완료 토글 (기본값은 등록 시 '처리중')
+    // 상태 뱃지 클릭 시 '처리전' → '처리중' → '처리완료' 순서로 한 단계씩 진행.
+    // 이미 '처리완료'인 건은 클릭 시 실수 정정을 위해 '처리중'으로 되돌릴지 확인.
     async function toggleSuggestionStatus(id, currentStatus) {
-        const nextStatus = currentStatus === "처리완료" ? "처리중" : "처리완료";
+        const currentIndex = SUGGESTION_STATUS_FLOW.indexOf(currentStatus);
+        const nextStatus = SUGGESTION_STATUS_FLOW[currentIndex + 1];
+
+        if (!nextStatus) {
+            // 마지막 단계('처리완료')에서 다시 클릭한 경우
+            if (!confirm(`이미 '처리완료' 상태입니다. '처리중'으로 되돌리시겠습니까?`)) return;
+            try {
+                await apiPatch(`/admin/suggestions/${id}`, { status: "처리중" });
+                fetchSuggestionsData(currentSuggestionPage);
+            } catch (e) {
+                alert(`상태 변경 실패: ${e.message}`);
+            }
+            return;
+        }
+
         if (!confirm(`상태를 '${nextStatus}'(으)로 변경하시겠습니까?`)) return;
         try {
             // PATCH /admin/suggestions/:id → MySQL 유저 건의사항 테이블 status 컬럼 업데이트
