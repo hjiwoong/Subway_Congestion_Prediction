@@ -348,7 +348,7 @@ Optuna를 이용하여
 
 # 테이블 관계
 
-### 👤 사용자
+### 사용자
 
 - `user` **1 : N** `favorite_station`
 - `user` **1 : N** `suggestion`
@@ -386,7 +386,7 @@ Optuna를 이용하여
 # ERD
 
 <p align="center">
-    <img src="img/subway_erd.png" width="700">
+    <img src="img/subway_erd.png" width="2000">
 </p>
 
 <p align="center">
