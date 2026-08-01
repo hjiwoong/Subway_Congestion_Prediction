@@ -192,7 +192,7 @@ subway_project/
 
 ## 추가할 시각화
 
-```md
+```
 <!-- 아래 파일을 img 폴더에 추가하면 자동으로 표시됨 -->
 <img src="img/eda_T.png" width="850">
 <img src="img/eda_W.png" width="850">
@@ -504,7 +504,7 @@ Joblib Artifact 저장 및 재로딩 검증
 | LightGBM | 추후 측정 | 0.181654 | **0.170042** |
 | XGBoost | 추후 측정 | 노트북 결과 확인 필요 | 0.181533 |
 
-```md
+```
 <!-- 추후 생성할 이미지 -->
 <img src="img/optuna_before_after.png" width="850">
 <img src="img/optuna_history.png" width="850">
@@ -607,7 +607,7 @@ LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같
 
 과거 역별·요일별·시간대별 통계가 가장 높은 중요도를 기록했으며, 날씨·매출·생활인구 피처도 주요 변수로 사용되었다.
 
-```md
+```
 <img src="img/Feature_importance.png" width="850">
 ```
 
@@ -619,7 +619,7 @@ LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같
 
 추후 SHAP 분석을 추가하면 개별 예측에서 각 피처가 승객 수를 증가 또는 감소시키는 방향을 확인할 수 있다.
 
-```md
+```
 <img src="img/shap_summary.png" width="850">
 ```
 
@@ -651,7 +651,7 @@ LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같
 | 잠실역 | 0.194534 | 1,006.659353 | 593.836096 | 0.949981 |
 | 성수역 | 0.202209 | 1,123.894647 | 724.985244 | 0.903705 |
 
-```md
+```
 <img src="img/시간대별.png" width="850">
 <img src="img/역별.png" width="850">
 <img src="img/T-F.png" width="850">
@@ -697,7 +697,7 @@ LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같
 - 최종 Joblib 모델
 - 2025 Hold-out 예측 CSV
 
-```md
+```
 <img src="img/2025_Hold-out.png" width="850">
 <img src="img/mlflow_model_comparison.png" width="850">
 ```
@@ -765,7 +765,7 @@ created_at
 
 ## ERD
 
-```md
+```
 <img src="img/subway_erd.png" width="1100">
 ```
 
@@ -806,7 +806,7 @@ FastAPI의 자동 문서 기능을 이용하여 API를 관리하였다.
 - 건의사항 상태 변경
 - 통계 조회
 
-```md
+```
 <img src="img/subway.jpg" width="400">
 <img src="img/user.jpg" width="350">
 <img src="img/admin1.jpg" width="400">
