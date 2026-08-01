@@ -1,10 +1,9 @@
-# > 공공데이터와 머신러닝을 활용한
-> 서울 지하철 시간대별 승객 수 예측 웹 서비스
+# 🚇 서울 지하철 시간대별 승객 수 예측 시스템
 
-> **공공데이터와 머신러닝을 활용한 서울 지하철 시간대별 승객 수 예측 웹 서비스**
-> **Railway 배포**
-> - 서비스 : https://subproject-production.up.railway.app
-  - Swagger : https://subproject-production.up.railway.app/docs
+> 공공데이터와 머신러닝을 활용한 서울 지하철 시간대별 승객 수 예측 웹 서비스
+
+- **서비스**: https://subproject-production.up.railway.app
+- **Swagger**: https://subproject-production.up.railway.app/docs
 
 ---
 # 프로젝트 시작하게 된 이유
@@ -79,15 +78,13 @@ Prediction History 저장
 
 ---
 
----
-
-# FlowCgart
-<img src="img/flowchart.png" width="400">
+## 🔄 서비스 흐름도
+<img src="img/flowchart.png" width="850">
 
 ---
 
-# 시스템 아키텍처
-<img src="img/architecture.png" width="400">
+## 🏗️ 시스템 아키텍처
+<img src="img/architecture.png" width="850">
 
 ```text
                    서울 열린데이터
@@ -112,7 +109,7 @@ Prediction History 저장
               (LightGBM + Optuna)
                        │
                        ▼
-             subway_final_model.pkl
+             subway_final_model_v10.pkl
                        │
                        ▼
                   FastAPI API
@@ -126,7 +123,7 @@ Prediction History 저장
 
 ---
 
-# 프로젝트 구조
+## 📂 프로젝트 구조
 
 ```text
 subway_project/
@@ -174,7 +171,7 @@ subway_project/
 
 ---
 
-# 데이터 구성
+## 📊 데이터 구성
 
 | 데이터 | 내용 |
 |---------|------|
@@ -187,8 +184,8 @@ subway_project/
 
 ---
 
-# 데이터 파이프라인
-<img src="img/pipeline.png" width="400">
+## 🔗 데이터 파이프라인
+<img src="img/pipeline.png" width="850">
 
 ```text
 공공데이터 수집
@@ -228,7 +225,45 @@ FastAPI 서비스
 
 ---
 
-# 머신러닝 파이프라인
+# 🤖 머신러닝 파이프라인
+
+## 데이터 분할 전략
+
+지하철 승객 수 데이터는 시간의 흐름에 따라 패턴이 달라지는 시계열 성격을 가지므로,
+데이터를 무작위로 섞지 않고 날짜순으로 분할했습니다.
+
+```text
+과거 ───────────────────────────────▶ 미래
+
+Train              Validation              2025 Hold-out
+모델 학습           모델 비교·튜닝           최종 일반화 성능 검증
+```
+
+과거 통계 피처는 각 시점 이전의 데이터만 사용하여 미래 정보가 학습에 포함되지 않도록 구성했습니다.
+
+---
+
+## 가설 수립 및 검증
+
+모델 학습 전 승객 수에 영향을 줄 것으로 예상되는 요인을 가설로 설정하고,
+EDA와 피처 추가 실험을 통해 모델 반영 여부를 검토했습니다.
+
+| 번호 | 가설 | 검증 데이터·피처 | 반영 방향 |
+|:---:|:---|:---|:---|
+| H1 | 출퇴근 시간대에는 승객 수가 증가할 것이다. | 시간, 시간대 평균, 출퇴근 구간 | 시간·피크 시간 피처 |
+| H2 | 평일과 주말의 이용 패턴은 다를 것이다. | 요일, 주말 여부, 요일별 통계 | 요일·주말 피처 |
+| H3 | 역마다 기본 이용량과 시간대 패턴이 다를 것이다. | 역별 평균, 역×시간 평균 | 역 기반 과거 통계 |
+| H4 | 공휴일에는 일반 평일과 다른 이용 패턴이 나타날 것이다. | 공휴일 여부 | 공휴일 피처 |
+| H5 | 행사 개최 시 인근 역 이용객이 증가할 것이다. | 행사 기간, 행사 수, 역 매핑 | 행사 피처 |
+| H6 | 생활인구가 많은 지역은 지하철 이용량도 높을 것이다. | 총인구, 성별·연령·시간대별 인구 | 생활인구 피처 |
+| H7 | 상권 규모와 매출 패턴은 지하철 수요와 관련될 것이다. | 업종, 요일별·시간대별 매출 | 상권 피처 |
+| H8 | 학교 밀집 지역은 등·하교 시간대 이용량에 영향을 줄 것이다. | 학교 유형별 개수 | 학교 피처 |
+| H9 | 시간과 요일은 반복되는 순환 패턴을 가질 것이다. | 시간·요일 Sin/Cos 변환 | 순환형 피처 |
+| H10 | 기상 조건은 지하철 이용 패턴에 영향을 줄 것이다. | 기온, 강수량, 습도, 풍속, 적설량 | 기상 피처 비교 |
+
+> 위 가설은 인과관계를 확정하기 위한 것이 아니라, 피처 설계와 모델 실험 방향을 정하기 위한 분석 가설입니다.
+
+---
 
 ## Feature Engineering
 
@@ -283,26 +318,55 @@ FastAPI 서비스
 
 ## 사용 모델
 
+### 단일 모델
 - Linear Regression
 - Ridge
 - Random Forest
 - Gradient Boosting
 - XGBoost
 - LightGBM
+
+### 비교 실험
 - Voting Regressor
 - OOF Stacking
 
+> Voting과 OOF Stacking은 성능 비교 실험으로 수행했으며, 실제 FastAPI 서비스에는 최종 선정된 **LightGBM 단일 모델**을 적용했습니다.
+
 ---
 
-## Hyper Parameter Tuning
+## 하이퍼파라미터 튜닝
 
-Optuna를 이용하여
+RandomForest, XGBoost, LightGBM 모델을 대상으로 Optuna 기반 자동 최적화를 수행했습니다.
 
-- RandomForest
-- XGBoost
-- LightGBM
+```text
+Optuna Trial
+    ↓
+후보 파라미터 조합 생성
+    ↓
+모델 학습
+    ↓
+Validation 예측
+    ↓
+RMSLE 계산
+    ↓
+RMSLE가 최소인 조합 선택
+```
 
-의 하이퍼파라미터를 자동 탐색하였습니다.
+### LightGBM 주요 튜닝 항목
+
+| 파라미터 | 역할 |
+|:---|:---|
+| `n_estimators` | 생성할 부스팅 트리 수 |
+| `learning_rate` | 각 트리의 학습률 |
+| `num_leaves` | 최대 리프 노드 수 |
+| `max_depth` | 트리 최대 깊이 |
+| `min_child_samples` | 리프 노드의 최소 데이터 수 |
+| `subsample` | 학습에 사용할 데이터 비율 |
+| `colsample_bytree` | 학습에 사용할 피처 비율 |
+| `reg_alpha` | L1 규제 강도 |
+| `reg_lambda` | L2 규제 강도 |
+
+모든 실험의 파라미터와 성능 지표는 MLflow에 기록해 모델별 결과를 비교했습니다.
 
 ---
 
@@ -315,7 +379,7 @@ Optuna를 이용하여
 
 ---
 
-# 기술 스택
+## 🛠️ 기술 스택
 
 ## Backend
 
@@ -324,7 +388,7 @@ Optuna를 이용하여
 - Pydantic
 - JWT
 
-## Database
+## 🗄️ Database
 
 - MySQL
 - PyMySQL
@@ -348,36 +412,40 @@ Optuna를 이용하여
 
 ---
 
-# 주요 기능
+## ✨ 주요 기능
 
-### 사용자
-
-- 회원가입
-- 로그인
-- JWT 인증
-- 승객 수 예측
-- 관심역 등록
-- 최근 예측 기록 조회
-- 마이페이지
-
-### 관리자
-
-- 회원 관리
-- 건의사항 관리
-- 행사 데이터 관리
+| 구분 | 기능 | 설명 |
+|:---|:---|:---|
+| 사용자 | 회원가입·로그인 | JWT 기반 인증 |
+| 사용자 | 혼잡도 예측 | 역·날짜·06~23시를 선택해 승객 수와 혼잡도 확인 |
+| 사용자 | 관심 역 | 관심 역을 사용자별 DB에 저장·조회·삭제 |
+| 사용자 | 예측 기록 | 예측 결과를 사용자별 DB에 저장하고 마이페이지에서 관리 |
+| 사용자 | 건의사항 | 관련 역·시간·내용 등록 및 처리 상태 확인 |
+| 관리자 | 회원 관리 | 권한·활성 상태·최근 로그인 시간·계정 관리 |
+| 관리자 | 건의사항 관리 | 처리전·처리중·처리완료 상태 변경 |
+| 관리자 | 행사 관리 | 행사 데이터 등록·조회·삭제 |
+| 관리자 | 통계 | 예측 현황, 시간대·월별 통계, 모델 성능 확인 |
 
 ---
 
-# 모델 성능
+## 📈 모델 성능
+
+| 모델 | 학습 방식 | RMSLE |
+|:---|:---|---:|
+| **LightGBM (최종 모델)** | Gradient Boosting | **0.170042** |
+| RandomForest | Bagging | 0.175047 |
+| XGBoost | Gradient Boosting | 0.181533 |
+| LinearRegression | Linear Model | 0.496357 |
+
+LightGBM은 비교 모델 중 가장 낮은 RMSLE를 기록했고,
+Validation과 2025 Hold-out 평가 결과를 바탕으로 최종 서비스 모델로 선정했습니다.
 
 <img src="img/Validation.png" width="700">
 
 <img src="img/2025_Hold-out.png" width="700">
 
 ---
-
----
-# Database
+# 🗄️ Database
 
 # 🗄️ Database ERD
 
@@ -420,13 +488,6 @@ Optuna를 이용하여
 | `weather_processed` | 기상 정보 | id, date, temp, rainfall, wind_speed, humid, snowfall |
 | `holidays` | 공휴일 정보 | holiday_date, holiday_name |
 
----
-
-# 기타
-
-| 테이블 | 설명 | 주요 컬럼 |
-|:---|:---|:---|
-| `suggestion` | 사용자 문의 | id, member_name, station, content, status, created_at |
 
 ---
 
@@ -470,7 +531,7 @@ Optuna를 이용하여
 # ERD
 
 <p align="center">
-    <img src="img/subway_erd.png" width="5000">
+    <img src="img/subway_erd.png" width="1100">
 </p>
 
 <p align="center">
@@ -488,8 +549,8 @@ Optuna를 이용하여
 | POST | `/users/signup` | 회원가입         |
 | POST | `/users/login`  | 로그인 (JWT 발급) |
 | GET | `/prediction-history/me` | 내 예측 이력 조회 |
-| DELETE | `/prediction-history/{history_id}` | 특정 예측 이력 |
-| DELETE | `/prediction-history/me/all` | 전체 예측 이력 |
+| DELETE | `/prediction-history/{history_id}` | 특정 예측 이력 삭제 |
+| DELETE | `/prediction-history/me/all` | 전체 예측 이력 삭제 |
 <br>
 
 **지하철 / 혼잡도 예측**
@@ -642,7 +703,7 @@ Optuna를 이용하여
 
 ---
 
-## 모델 성능 비교
+### 📈 모델 성능 비교
 
 | 모델 | 학습 방식 | RMSLE |
 |------|-----------|-------:|
@@ -663,9 +724,7 @@ Optuna를 이용하여
 
 ---
 
----
-
-# Swagger
+# 📷 Swagger 화면
 <table>
   <tbody>
     <tr>
