@@ -1,772 +1,833 @@
-# 서울 지하철 시간대별 승객 수 예측 시스템
+# 🚇 서울 지하철 시간대별 승객 수 예측 시스템
 
-> 공공데이터와 머신러닝을 활용한 서울 지하철 2호선 시간대별 승객 수 예측 웹 서비스
+> 서울 지하철 2호선 주요 10개 역의 시간대별 승객 수를 예측하고 혼잡도를 제공하는 FastAPI 기반 웹 서비스
 
-- **서비스** : https://subproject-production.up.railway.app
-- **Swagger** : https://subproject-production.up.railway.app/docs
+- **서비스**: https://subproject-production.up.railway.app
+- **Swagger**: https://subproject-production.up.railway.app/docs
+- **최종 모델**: LightGBM v10
+- **서비스 입력 시간**: 06:00~23:00
 
 ---
 
-# 목차 (Part 1)
+# 📑 목차 — Part 1
 
 1. 프로젝트 소개
-2. 프로젝트 목표
-3. 프로젝트 특징
-4. 서비스 흐름도
-5. 시스템 아키텍처
-6. 프로젝트 구조
-7. 기술 스택
-8. 데이터 구성
+2. 프로젝트 목표와 주요 기능
+3. 시스템 구조
+4. 프로젝트 구조
+5. 기술 스택
+6. 데이터 구성
+7. EDA
+8. 데이터 파이프라인
+9. Feature Engineering
+10. 데이터 분할
+11. 가설 수립
 
 ---
 
-# 프로젝트 소개
+# 📌 프로젝트 소개
 
-서울 지하철 승하차 데이터와 생활인구, 상권, 학교, 행사, 공휴일, 기상 데이터를 통합하여 시간대별 승객 수를 예측하는 머신러닝 서비스입니다.
+출퇴근 시간, 공휴일, 행사 및 주변 상권 특성에 따라 지하철역의 이용량은 크게 달라진다.  
+본 프로젝트는 서울시 지하철 승하차 데이터에 공휴일, 날씨, 상권 매출, 생활인구, 행사, 학교 데이터를 결합해 **역·날짜·시간 단위 승객 수**를 예측한다.
 
-최종 서비스 모델은 **LightGBM**이며 FastAPI와 MySQL을 이용해 웹 서비스로 구현했습니다.
+모델 학습에는 2022~2024년 데이터를 사용하고, 학습과 튜닝에 사용하지 않은 2025년 전체 데이터를 최종 Hold-out으로 분리했다. 서비스에서는 사용자가 역·날짜·06~23시를 선택하면 LightGBM 모델이 승객 수를 예측하고, 결과와 혼잡도 정보를 사용자별 예측 기록에 저장한다.
 
----
+## 대상 역
 
-# 프로젝트 목표
-
-- 시간대별 승객 수 예측
-- 혼잡도 예측 서비스 제공
-- 다양한 외부 데이터 통합
-- 시계열 데이터 누수 방지
-- 모델 비교 및 Optuna 최적화
-- MLflow 기반 실험 관리
-- FastAPI 기반 예측 API 구축
+| 구분 | 역 |
+|:---|:---|
+| 2호선 주요 10개 역 | 잠실역, 홍대입구역, 강남역, 구로디지털단지역, 신림역, 삼성역, 성수역, 선릉역, 을지로입구역, 신도림역 |
 
 ---
 
-# 프로젝트 특징
+# 🎯 프로젝트 목표
 
-- 2호선 기반 서비스
-- JWT 인증
-- 사용자별 예측 기록 DB 저장
-- 관심 역 및 건의사항 DB 관리
-- 관리자 전용 기능 제공
+- 시간대별 승객 수 회귀 예측
+- 시간 순서를 보존한 Train·Validation·Hold-out 검증
+- 외부 데이터와 과거 이용 통계를 활용한 Feature Engineering
+- LinearRegression, RandomForest, XGBoost, LightGBM 및 앙상블 비교
+- Optuna 기반 모델별 하이퍼파라미터 최적화
+- MLflow 기반 실험 파라미터와 평가 지표 기록
+- FastAPI와 MySQL 기반 사용자·관리자 서비스 구현
 - Railway 배포
 
 ---
 
-# 서비스 흐름도
+# ✨ 주요 기능
 
-> <img src="img/Seee.png" width="850">
+| 구분 | 기능 | 저장 방식 |
+|:---|:---|:---|
+| 사용자 | 회원가입·로그인 및 JWT 인증 | MySQL |
+| 사용자 | 역·날짜·시간 기반 승객 수 및 혼잡도 예측 | MySQL |
+| 사용자 | 관심 역 추가·조회·삭제 | MySQL |
+| 사용자 | 사용자별 예측 기록 조회·삭제 | MySQL |
+| 사용자 | 관련 역·시간을 포함한 건의사항 등록 및 상태 조회 | MySQL |
+| 관리자 | 회원 권한·활성 상태·최근 로그인 관리 | MySQL |
+| 관리자 | 행사 등록·조회·삭제 | MySQL |
+| 관리자 | 건의사항 처리전·처리중·처리완료 변경 | MySQL |
+| 관리자 | 예측·시간대·월별·Hold-out 통계 조회 | MySQL·CSV |
+
+---
+
+# 🔄 서비스 흐름
 
 ```text
 사용자
- ↓
-역 · 날짜 · 시간 선택
- ↓
-FastAPI
- ↓
-LightGBM 예측
- ↓
-혼잡도 계산
- ↓
-결과 반환 및 DB 저장
+  ↓
+역 · 날짜 · 시간(06~23시) 선택
+  ↓
+FastAPI /api/predict
+  ↓
+DB에서 해당 시점의 외부 데이터 조회
+  ↓
+ml/preprocess.py 공통 전처리
+  ↓
+LightGBM v10 추론
+  ↓
+expm1 역변환 및 음수값 0 보정
+  ↓
+승객 수 · 혼잡도 반환
+  ↓
+prediction_history 사용자별 저장
 ```
 
 ---
 
-# 시스템 아키텍처
+# 🏗️ 시스템 아키텍처
 
 ```text
-공공데이터
- ↓
+서울시·공공 외부 데이터
+ ├─ 지하철 승하차
+ ├─ 공휴일·기상
+ ├─ 생활인구·상권
+ └─ 행사·학교
+        ↓
+수집·정규화·DB 적재
+        ↓
 MySQL
- ↓
-Feature Engineering
- ↓
-LightGBM
- ↓
-FastAPI
- ↓
-Frontend
+        ↓
+training_data.py
+62개 원본·병합 컬럼 / 290,522행 조회
+        ↓
+subway_ml.ipynb
+시간 파생변수 + 과거 통계 피처
+        ↓
+47개 최종 모델 Feature
+        ↓
+Optuna + MLflow
+        ↓
+LightGBM v10 artifact
+        ↓
+FastAPI + HTML/CSS/JavaScript
 ```
 
 ---
 
-# 프로젝트 구조
+# 📂 프로젝트 구조
 
 ```text
-auth/
-database/
-data/
-ml/
-models/
-routers/
-schemas/
-static/
-templates/
+subway_project/
+├── auth/                       # JWT, 비밀번호 해시, 인증 의존성
+├── data/
+│   ├── collect/                # 역 정보 수집
+│   ├── config/stations.py      # 대상 10개 역 및 역명·상권·학교 매핑
+│   ├── insert/                 # 지하철·공휴일·날씨·상권·인구·행사·학교 적재
+│   ├── processed/training_data.py
+│   └── raw/                    # CSV 원본
+├── database/                   # SQLAlchemy 엔진·세션·Base
+├── experiment_results/         # H1~H5 검증 결과 CSV
+├── ml/
+│   ├── baseline/               # 팀원별·버전별 실험 노트북
+│   ├── prediction_data.py      # 서비스 입력 데이터 조회
+│   ├── preprocess.py           # 학습·서비스 공통 Feature 생성
+│   ├── predictor.py            # 모델 로딩·추론
+│   ├── subway_ml.ipynb         # 최종 모델 학습
+│   └── mlflow.db
+├── models/models.py            # SQLAlchemy ORM
+├── models_pkl/
+│   ├── subway_final_model.pkl
+│   ├── subway_final_model_v10.pkl
+│   └── subway_2025_holdout_predictions.csv
+├── routers/                    # user, predict, subway, favorite, suggestion, admin
+├── schemas/                    # Pydantic Request·Response
+├── static/                     # CSS·JavaScript·인증 화면
+├── templates/                  # index, predict, mypage, admin
+├── main.py
+└── requirements.txt
 ```
 
 ---
 
-# 🛠 기술 스택
+# 🛠️ 기술 스택
 
-## Backend
-- Python
-- FastAPI
-- SQLAlchemy
-- JWT
-- Pydantic
-
-## Database
-- MySQL
-- PyMySQL
-
-## Machine Learning
-- Pandas
-- NumPy
-- Scikit-learn
-- LightGBM
-- RandomForest
-- XGBoost
-- Optuna
-- MLflow
-
-## Frontend
-- HTML
-- CSS
-- JavaScript
-- Bootstrap
-
-## Deploy
-- Railway
-- GitHub
+| 영역 | 기술 |
+|:---|:---|
+| Backend | Python, FastAPI 0.115.12, Uvicorn, Pydantic |
+| Authentication | PyJWT, pwdlib·Argon2, bcrypt |
+| Database | MySQL, SQLAlchemy 2.0.41, PyMySQL |
+| Machine Learning | Pandas, NumPy, Scikit-learn, LightGBM, XGBoost |
+| Optimization | Optuna |
+| Experiment Tracking | MLflow |
+| Model Serialization | Joblib |
+| Frontend | HTML, CSS, JavaScript |
+| Deployment | Railway, Gunicorn |
+| Collaboration | Git, GitHub |
 
 ---
 
-# 데이터 구성
+# 📊 데이터 구성
 
-| 데이터 | 설명 |
-|---------|------|
-| 지하철 승하차 | 시간대별 승객 수 |
-| 생활인구 | 성별·연령·시간대 생활인구 |
-| 상권 | 요일·시간대 매출 |
-| 학교 | 학교 데이터 |
-| 행사 | 행사 정보 |
-| 공휴일 | 공휴일 여부 |
-| 기상 | 기온·강수량 등 |
+최종 노트북 출력 기준으로 2022-01-01부터 2025-12-31까지 **290,522행 × 62열**의 역·날짜·시간 단위 학습 데이터를 조회했다. 원본 학습 데이터 시간 범위는 05~24시이며, 웹 서비스 입력은 06~23시로 제한한다.
 
----
+| 데이터 | 결합 기준 | 주요 원본 컬럼 |
+|:---|:---|:---|
+| 지하철 승하차 | 역·날짜·시간 | `passenger_count` |
+| 공휴일 | 날짜 | `is_holiday` |
+| 기상 | 날짜 | 기온, 강수량, 풍속, 습도, 적설량 |
+| 상권 매출 | 역·연도·분기 | 요일별·시간대별·평일·주말 매출 |
+| 생활인구 | 역·연도·분기 | 성별·연령별·요일별·시간대별 인구 |
+| 행사 | 역·행사 시작일 | 행사 수, 행사 여부 |
+| 학교 | 역 | 초·중·고·대학교 수 |
 
-# Exploratory Data Analysis (EDA)
-
-모델 학습 전 데이터의 특성을 파악하기 위해 EDA를 수행하였다.
+`training_data.py`는 결측 외부 데이터를 SQL `COALESCE(..., 0)`으로 처리하며, 대상 10개 역만 필터링한다.
 
 ---
 
-## 분석 항목
+# 📊 Exploratory Data Analysis
 
-### 1. 시간대별 평균 승객 수
+최종 노트북에서는 데이터 조회 후 역별 표본 수, 날짜 범위, 시간 범위 및 기본 분포를 확인한다.
 
-> (이미지 추가 예정)
+## 데이터 검증 결과
 
-- 출퇴근 시간대 승객 수 증가 확인
-- 심야 시간 이용객 감소 확인
+| 항목 | 결과 |
+|:---|:---|
+| 기간 | 2022-01-01 ~ 2025-12-31 |
+| 행·열 | 290,522행 × 62열 |
+| 대상 역 | 10개 |
+| 원본 시간 | 05~24시 |
+| 타깃 | `passenger_count` |
 
----
+## 추가할 시각화
 
-### 2. 요일별 평균 승객 수
-
-> (이미지 추가 예정)
-
-- 평일과 주말 이용 패턴 차이 분석
-
----
-
-### 3. 역별 평균 승객 수
-
-> (이미지 추가 예정)
-
-- 주요 환승역 이용량 확인
-
----
-
-### 4. Correlation Heatmap
-
-> (이미지 추가 예정)
-
-- Feature 간 상관관계 분석
+```md
+<!-- 아래 파일을 img 폴더에 추가하면 자동으로 표시됨 -->
+<img src="img/eda_hourly_passenger.png" width="850">
+<img src="img/eda_weekday_passenger.png" width="850">
+<img src="img/eda_station_passenger.png" width="850">
+<img src="img/eda_correlation_heatmap.png" width="850">
+```
 
 ---
 
-# 데이터 파이프라인
+# 🔗 데이터 파이프라인
 
 ```text
-공공데이터 수집
-        │
-MySQL 저장
-        │
-데이터 정제
-        │
-외부 데이터 병합
-        │
-Feature Engineering
-        │
-학습 데이터 생성
-        │
+CSV·공공데이터
+  ↓
+역명·상권명·행정구 매핑
+  ↓
+insert_*.py
+  ↓
+MySQL 테이블 적재
+  ↓
+training_data.py SQL JOIN
+  ↓
+290,522행 × 62열 DataFrame
+  ↓
+preprocess.py와 학습 노트북
+  ↓
+47개 최종 Feature
+  ↓
+log1p 타깃 학습
+  ↓
+LightGBM 예측
+  ↓
+expm1 역변환
+```
+
+---
+
+# 🔧 Feature Engineering
+
+## 1. 원본 데이터 축약
+
+요일별·시간대별로 각각 여러 컬럼을 모두 모델에 넣지 않고, 예측 날짜와 시간에 맞는 값을 선택해 단일 피처로 축약한다.
+
+```text
+mon_sales ~ sun_sales
+        ↓ day_of_week 선택
+day_sales
+
+sales_00_06 ~ sales_21_24
+        ↓ hour 구간 선택
+hour_sales
+```
+
+생활인구 역시 같은 방식으로 `day_population`, `hour_population`을 생성한다.
+
+## 2. 시간 파생변수
+
+- 오전 출근 시간: `is_morning_rush`
+- 오후 퇴근 시간: `is_evening_rush`
+- 통합 출퇴근 시간: `is_rush_hour`
+- 주간·야간 구분: `is_daytime`, `is_night`
+- 시간 순환 인코딩: `hour_sin`, `hour_cos`
+- 월 순환 인코딩: `month_sin`, `month_cos`
+
+## 3. 기상 파생변수
+
+- `is_rain`
+- `is_snow`
+- `is_bad_weather`
+
+## 4. 과거 이용 통계 피처
+
+학습 데이터에서만 통계표를 생성해 미래 데이터 누수를 방지하고, 서비스 시에는 pkl artifact에 저장된 통계표를 병합한다.
+
+| 통계표 | 병합 키 | 생성 피처 |
+|:---|:---|:---|
+| `station_hour` | 역·시간 | 평균, 표준편차, 중앙값 |
+| `station_weekday_hour` | 역·요일·시간 | 평균 |
+| `station_month_hour` | 역·월·시간 | 평균 |
+| `station_holiday_hour` | 역·공휴일·시간 | 평균 |
+
+통계표에서 찾을 수 없는 조합은 artifact의 `history_fallback_value=4552.0`을 사용한다.
+
+## 5. 최종 모델 Feature — 47개
+
+| 피처 | 설명 |
+|:---|:---|
+| `station_id` | 역 식별자 |
+| `hour` | 시간 |
+| `quarter` | 분기 |
+| `month` | 월 |
+| `day_of_week` | 요일(MySQL DAYOFWEEK) |
+| `week_of_year` | 연중 주차 |
+| `is_weekend` | 주말 여부 |
+| `is_holiday` | 공휴일 여부 |
+| `is_morning_rush` | 오전 출근 시간 여부 |
+| `is_evening_rush` | 오후 퇴근 시간 여부 |
+| `is_rush_hour` | 출퇴근 시간 여부 |
+| `is_daytime` | 주간 여부 |
+| `is_night` | 야간 여부 |
+| `hour_sin, hour_cos` | 시간 순환 인코딩 |
+| `month_sin, month_cos` | 월 순환 인코딩 |
+| `station_hour_mean/std/median` | 역×시간 과거 승객 통계 |
+| `station_weekday_hour_mean` | 역×요일×시간 과거 평균 |
+| `station_month_hour_mean` | 역×월×시간 과거 평균 |
+| `station_holiday_hour_mean` | 역×공휴일×시간 과거 평균 |
+| `temp, rainfall, wind_speed, humid, snowfall` | 기상 정보 |
+| `is_rain, is_snow, is_bad_weather` | 기상 파생변수 |
+| `day_sales, hour_sales` | 선택 요일·시간대 매출 |
+| `weekday_sales, weekend_sales` | 평일·주말 매출 |
+| `total_population, male_population, female_population` | 생활인구 |
+| `day_population, hour_population` | 선택 요일·시간대 생활인구 |
+| `event_count, is_event_day` | 행사 정보 |
+| `elementary_count, middle_count, high_count, university_count, total_school_count` | 학교 정보 |
+
+> `station_name`, `use_date`, `year`, 원본 요일별 매출·인구 컬럼 및 타깃 `passenger_count`는 최종 모델 입력 47개에 포함되지 않는다.
+
+---
+
+# 🧪 데이터 분할 전략
+
+```text
+2022-01-01 ───────────── 2024-12-31 │ 2025-01-01 ───────────── 2025-12-31
+            개발 데이터             │              Hold-out
+```
+
+- 개발 데이터: 2022~2024년
+- 최종 Hold-out: 2025년
+- 모델 평가용 `TimeSeriesSplit`: 3개 Fold
+- 과거 통계 OOF 생성용 분할: 5개 Fold
+- 타깃 변환: `log1p`
+- 예측 역변환: `expm1`
+- Random Seed: 42
+
+---
+
+# 💡 가설 수립
+
+저장소의 `experiment_results`에는 H1~H5별 모델 비교·역별 지표·Validation 예측 CSV가 존재한다. 현재 README에서는 코드와 피처 구조가 직접 지원하는 가설을 다음과 같이 정리한다.
+
+| 가설 | 검증·반영 피처 |
+|:---|:---|
+| 시간대와 출퇴근 여부가 승객 수에 영향을 준다. | `hour`, rush-hour 피처, 역×시간 통계 |
+| 평일·주말·공휴일 패턴이 다르다. | 요일, 주말, 공휴일, 역×요일·공휴일 통계 |
+| 역마다 시간·월별 기본 패턴이 다르다. | 역 식별자, 역×시간·월 통계 |
+| 상권 매출과 생활인구가 역 수요를 설명한다. | 선택 요일·시간 매출과 생활인구 |
+| 행사와 학교 환경이 특정 역 이용량에 영향을 준다. | 행사 수·여부, 학교 유형별 수 |
+| 악천후가 이용 패턴에 영향을 줄 수 있다. | 강수·적설·악천후 파생변수 |
+
+> H1~H5의 정확한 가설 문구와 개별 수치 해석은 각 실험 CSV만으로 확정할 수 없으므로, 노트북의 가설 정의 셀 또는 발표 기록과 대조해 최종 문구를 확정해야 한다.
+
+---
+
+# 🤖 머신러닝 모델 개발
+
+## 1. 문제 정의
+
+본 프로젝트는 역·날짜·시간과 외부 환경 데이터를 입력받아 해당 시간대의 승객 수를 예측하는 회귀 문제로 정의하였다.
+
+- 타깃: `passenger_count`
+- 타깃 변환: `log1p`
+- 예측 역변환: `expm1`
+- 평가 지표: RMSLE, RMSE, MAE, R²
+- Random Seed: 42
+
+---
+
+## 2. 개발 데이터와 최종 평가 데이터
+
+```text
+2022~2023년
 모델 학습
-        │
-FastAPI 서비스
+      ↓
+2024년
+Validation 및 모델 선택
+      ↓
+2022~2024년 전체 재학습
+      ↓
+2025년
+최종 Hold-out 평가
 ```
 
----
-
-# Feature Engineering
-
-모델이 시간대별 승객 수의 패턴을 효과적으로 학습할 수 있도록
-원본 데이터와 외부 데이터를 결합하고, 시간적 특성과 지역 특성을 반영한
-피처를 생성하였다.
+2025년 데이터는 모델 선택과 Optuna 튜닝에 사용하지 않고 최종 평가 단계에서 한 번만 사용하였다.
 
 ---
 
-## 전체 Feature 생성 과정
+## 3. 모델 개발 과정
 
 ```text
-지하철 승하차 데이터
-        │
-        ├── 날짜 정보 생성
-        ├── 공휴일 데이터 병합
-        ├── 기상 데이터 병합
-        ├── 상권 데이터 병합
-        ├── 생활인구 데이터 병합
-        ├── 행사 데이터 병합
-        ├── 학교 데이터 병합
-        └── 역명 정규화
-                │
-                ▼
-      Feature Engineering
-                │
-                ▼
-       머신러닝 학습 데이터 생성
-```
-
----
-
-## 생성한 Feature
-
-### 1. 기본 정보
-
-| Feature | 설명 |
-|----------|------|
-| station_id | 역 ID |
-| station_name | 역명 |
-| use_date | 이용 날짜 |
-| hour | 시간(06~23시) |
-| passenger_count | 예측 대상(Target) |
-
----
-
-### 2. 날짜 Feature
-
-시간적인 패턴을 학습하기 위해 날짜 정보를 생성하였다.
-
-| Feature | 설명 |
-|----------|------|
-| year | 연도 |
-| quarter | 분기 |
-| month | 월 |
-| day | 일 |
-| day_of_week | 요일 |
-| week_of_year | 연중 주차 |
-| is_weekend | 주말 여부 |
-| is_holiday | 공휴일 여부 |
-
----
-
-### 3. 기상 Feature
-
-날씨 변화가 지하철 이용객 수에 영향을 줄 것으로 가정하여 추가하였다.
-
-| Feature | 설명 |
-|----------|------|
-| temp | 평균 기온 |
-| rainfall | 강수량 |
-| humid | 습도 |
-| wind_speed | 풍속 |
-| snowfall | 적설량 |
-
----
-
-### 4. 상권(매출) Feature
-
-역 주변 상권 규모와 시간대별 소비 패턴을 반영하였다.
-
-#### 요일별 매출
-
-- mon_sales
-- tue_sales
-- wed_sales
-- thu_sales
-- fri_sales
-- sat_sales
-- sun_sales
-
-#### 시간대별 매출
-
-- sales_00_06
-- sales_06_11
-- sales_11_14
-- sales_14_17
-- sales_17_21
-- sales_21_24
-
-#### 기타
-
-- weekday_sales
-- weekend_sales
-
----
-
-### 5. 생활인구 Feature
-
-생활인구 규모와 연령 분포가 지하철 이용량에 영향을 줄 것으로 가정하였다.
-
-#### 전체 인구
-
-- total_population
-
-#### 성별
-
-- male_population
-- female_population
-
-#### 연령별
-
-- age_10
-- age_20
-- age_30
-- age_40
-- age_50
-- age_60_above
-
-#### 시간대별 생활인구
-
-- population_00_06
-- population_06_11
-- population_11_14
-- population_14_17
-- population_17_21
-- population_21_24
-
-#### 요일별 생활인구
-
-- mon_population
-- tue_population
-- wed_population
-- thu_population
-- fri_population
-- sat_population
-- sun_population
-
----
-
-### 6. 행사 Feature
-
-행사 개최 시 특정 역의 승객 수 증가를 반영하기 위해 생성하였다.
-
-| Feature | 설명 |
-|----------|------|
-| event_count | 행사 개수 |
-| is_event_day | 행사 여부(0/1) |
-
----
-
-### 7. 학교 Feature
-
-등·하교 시간대 이용객 증가를 반영하기 위해 학교 데이터를 활용하였다.
-
-| Feature | 설명 |
-|----------|------|
-| elementary_count | 초등학교 수 |
-| middle_count | 중학교 수 |
-| high_count | 고등학교 수 |
-| university_count | 대학교 수 |
-| total_school_count | 전체 학교 수 |
-
----
-
-### 8. 역명 정규화
-
-데이터셋마다 역명이 서로 다르게 표기되는 문제를 해결하기 위해
-모든 역명을 프로젝트 표준 형식으로 통일하였다.
-
-예시
-
-- 잠실(송파구청) → 잠실역
-- 구로디지털단지 → 구로디지털단지역
-- 홍대입구 → 홍대입구역
-
-또한 프로젝트에서는 **2호선 주요 10개 역**만을 대상으로 학습 데이터를 구축하였다.
-
----
-
-## Feature Engineering 요약
-
-| Feature Group | Feature 수 |
-|---------------|-----------:|
-| 기본 정보 | 5 |
-| 날짜 정보 | 8 |
-| 기상 | 5 |
-| 상권 | 15 |
-| 생활인구 | 16 |
-| 행사 | 2 |
-| 학교 | 5 |
-| **Total** | **56개 Feature + Target** |
-
----
-
-## Feature Engineering 효과
-
-- 다양한 공공데이터와 외부 데이터를 통합하여 모델 입력 정보를 확장
-- 시간적 특성과 지역적 특성을 함께 반영
-- 공휴일·행사·기상 등 외부 환경 요인을 고려한 예측 가능
-- 역별 특성과 주변 환경을 함께 학습하여 일반화 성능 향상
-
----
-
-# 머신러닝 파이프라인
-
-## 데이터 분할 전략
-
-본 프로젝트는 시계열(Time Series) 데이터를 사용하므로 데이터를 무작위(Random)로 섞지 않고 날짜순으로 분할하였다.
-
-```text
-과거 ------------------------------------------------------------▶ 미래
-
-Train                Validation                 2025 Hold-out
-모델 학습             모델 비교 및 튜닝            최종 일반화 성능 평가
-```
-
-### 분할 원칙
-
-- Train 데이터로 모델 학습
-- Validation 데이터로 모델 비교 및 Optuna 튜닝
-- 2025 Hold-out 데이터로 최종 성능 검증
-- 미래 데이터가 과거 Feature 생성에 사용되지 않도록 과거 통계 기반 Feature만 생성
-
----
-
-## 데이터 누수(Data Leakage) 방지
-
-시계열 예측에서는 미래 정보가 학습 과정에 포함되면 실제 서비스보다 과도하게 높은 성능이 나타날 수 있다.
-
-이를 방지하기 위해 다음 원칙을 적용하였다.
-
-- 날짜순 데이터 분할
-- 과거 데이터 기반 통계 Feature 생성
-- Validation 및 Hold-out 데이터는 학습에 사용하지 않음
-
----
-
-# 가설 수립 및 검증
-
-모델 개발 전 승객 수에 영향을 줄 것으로 예상되는 요인을 가설로 정의하고,
-EDA 및 Feature Engineering을 통해 검증하였다.
-
-| 번호 | 가설 | 검증 데이터 | 반영 결과 |
-|------|------|-------------|-----------|
-| H1 | 출퇴근 시간에는 승객 수가 증가한다. | 시간대 | ✔ 반영 |
-| H2 | 평일과 주말의 이용 패턴은 다르다. | 요일, 주말 여부 | ✔ 반영 |
-| H3 | 역마다 기본 이용량이 다르다. | 역별 통계 | ✔ 반영 |
-| H4 | 공휴일에는 이용 패턴이 달라진다. | 공휴일 | ✔ 반영 |
-| H5 | 행사 개최 시 승객 수가 증가한다. | 행사 정보 | ✔ 반영 |
-| H6 | 생활인구가 많을수록 이용객도 증가한다. | 생활인구 | ✔ 반영 |
-| H7 | 상권 규모는 이용량과 관계가 있다. | 상권 매출 | ✔ 반영 |
-| H8 | 학교 주변은 등·하교 시간 영향이 있다. | 학교 데이터 | ✔ 반영 |
-| H9 | 시간과 요일은 순환 패턴을 가진다. | 시간 Feature | 실험 예정 |
-| H10 | 기상 조건은 이용량에 영향을 준다. | 기상 데이터 | 비교 실험 |
-
----
-
-## 가설 검증 결과
-
-- 시간대와 요일은 승객 수 변화에 큰 영향을 주는 핵심 변수로 확인되었다.
-- 생활인구와 상권 데이터는 역별 수요 특성을 설명하는 데 도움이 되었다.
-- 공휴일과 행사 정보는 특정 날짜의 수요 변화를 설명하는 Feature로 활용되었다.
-- 학교 데이터는 일부 시간대 예측 성능 향상에 기여하였다.
-- 기상 데이터는 비교 실험 대상으로 포함하여 성능 변화를 확인하였다.
-
----
-
-# Machine Learning
-
-## 모델 개발 과정
-
-```text
-Baseline 구축
-      │
-Linear Regression
-      │
-RandomForest
-      │
-XGBoost
-      │
-LightGBM
-      │
-Optuna Hyperparameter Tuning
-      │
-Validation 비교
-      │
+LinearRegression Baseline
+        ↓
+RandomForest · LightGBM · XGBoost
+        ↓
+Optuna 하이퍼파라미터 탐색
+        ↓
+Historical Mean Baseline 비교
+        ↓
+Voting Regressor 비교
+        ↓
+OOF Stacking 비교
+        ↓
+Validation RMSLE 기준 최종 구조 선택
+        ↓
+LightGBM 선정
+        ↓
+2022~2024년 전체 재학습
+        ↓
 2025 Hold-out 검증
-      │
-최종 LightGBM 선정
-      │
-FastAPI 서비스 적용
+        ↓
+Joblib Artifact 저장 및 재로딩 검증
 ```
 
 ---
 
-# Baseline 모델 비교
+# ⚙️ Optuna 하이퍼파라미터 튜닝
 
-> (튜닝 전 성능 이미지 추가 예정)
+## 공통 설정
 
-| 모델 | 특징 | 비고 |
-|------|------|------|
-| LinearRegression | 선형 회귀 | Baseline |
-| RandomForest | Bagging | 비선형 학습 |
-| XGBoost | Gradient Boosting | 고성능 부스팅 |
-| LightGBM | Gradient Boosting | 최종 서비스 모델 |
+| 설정 | 값 |
+|:---|:---|
+| Sampler | TPE Sampler |
+| 방향 | RMSLE 최소화 |
+| 모델별 Trial 수 | 10 |
+| 모델별 최대 시간 | 1,800초 |
+| 평가 방식 | 날짜 단위 `TimeSeriesSplit` |
+| CV Fold | 3 |
+| Random Seed | 42 |
+
+## RandomForest 탐색 범위
+
+| 파라미터 | 범위 |
+|:---|:---|
+| `n_estimators` | 100~400, 50 단위 |
+| `max_depth` | 5~20, 5 단위 |
+| `min_samples_split` | 2~10 |
+| `min_samples_leaf` | 1~5 |
+| `max_features` | `sqrt`, `log2`, `0.7` |
+
+### RandomForest 최적 결과
+
+| 항목 | 결과 |
+|:---|:---|
+| Best CV RMSLE | **0.174965** |
+| `n_estimators` | 150 |
+| `max_depth` | 20 |
+| `min_samples_split` | 8 |
+| `min_samples_leaf` | 5 |
+| `max_features` | 0.7 |
 
 ---
 
-# ⚙Optuna Hyperparameter Tuning
+## LightGBM 탐색 범위
 
-Optuna를 활용하여 RandomForest, XGBoost, LightGBM의 하이퍼파라미터를 자동 탐색하였다.
+| 파라미터 | 범위 |
+|:---|:---|
+| `n_estimators` | 300~1,000, 100 단위 |
+| `learning_rate` | 0.01~0.08, Log Scale |
+| `num_leaves` | 20~128 |
+| `max_depth` | 5~14 |
+| `min_child_samples` | 10~70 |
+| `subsample` | 0.6~1.0 |
+| `colsample_bytree` | 0.6~1.0 |
+| `reg_alpha` | 0.0001~2.0, Log Scale |
+| `reg_lambda` | 0.0001~2.0, Log Scale |
+
+### LightGBM 최적 결과
+
+| 항목 | 결과 |
+|:---|:---|
+| Best CV RMSLE | **0.181654** |
+| `n_estimators` | 500 |
+| `learning_rate` | 0.012252 |
+| `num_leaves` | 94 |
+| `max_depth` | 9 |
+| `min_child_samples` | 17 |
+| `subsample` | 0.798071 |
+| `colsample_bytree` | 0.613755 |
+| `reg_alpha` | 0.814731 |
+| `reg_lambda` | 0.001297 |
+
+---
+
+## XGBoost 탐색 범위
+
+| 파라미터 | 범위 |
+|:---|:---|
+| `n_estimators` | 300~1,000, 100 단위 |
+| `learning_rate` | 0.01~0.08, Log Scale |
+| `max_depth` | 4~12 |
+| `min_child_weight` | 1~10 |
+| `subsample` | 0.6~1.0 |
+| `colsample_bytree` | 0.6~1.0 |
+| `reg_alpha` | 0.0001~2.0, Log Scale |
+| `reg_lambda` | 0.0001~2.0, Log Scale |
+
+> XGBoost의 정확한 Best Parameter와 Best CV RMSLE는 노트북 실행 결과에 기록되어 있으나, 현재 추출된 로그 일부만으로는 전체 값을 확정하지 않았다.
+
+---
+
+# 📊 Optuna 적용 전·후 비교
+
+최종 노트북에는 튜닝 후 모델 성능은 저장되어 있지만, 동일 Feature와 동일 Validation 구간에서 계산한 각 트리 모델의 명확한 **튜닝 전 성능 표**는 별도로 출력되어 있지 않다.
+
+따라서 README에 임의의 Before 값을 작성하지 않고, 추후 노트북에서 기본 파라미터 모델을 다시 실행해 아래 표를 채우는 방식으로 구성한다.
+
+| 모델 | 튜닝 전 RMSLE | Optuna Best CV RMSLE | 2024 Validation RMSLE |
+|:---|---:|---:|---:|
+| RandomForest | 추후 측정 | 0.174965 | 0.175047 |
+| LightGBM | 추후 측정 | 0.181654 | **0.170042** |
+| XGBoost | 추후 측정 | 노트북 결과 확인 필요 | 0.181533 |
+
+```md
+<!-- 추후 생성할 이미지 -->
+<img src="img/optuna_before_after.png" width="850">
+<img src="img/optuna_history.png" width="850">
+<img src="img/optuna_parameter_importance.png" width="850">
+```
+
+---
+
+# 📈 2024 Validation 모델 비교
+
+| 모델 | RMSLE | RMSE | MAE | R² |
+|:---|---:|---:|---:|---:|
+| **LightGBM** | **0.170042** | 663.069942 | 383.702714 | 0.973663 |
+| Voting | 0.173188 | 648.648087 | 369.643461 | 0.974796 |
+| OOF Stacking | 0.173439 | 645.520778 | 362.747834 | 0.975038 |
+| RandomForest | 0.175047 | 644.455506 | 359.864923 | 0.975121 |
+| XGBoost | 0.181533 | 699.274289 | 410.108612 | 0.970708 |
+| Historical Mean Baseline | 0.319782 | 1,345.659549 | 748.861679 | 0.891527 |
+| LinearRegression | 0.496357 | 2,531.855702 | 1,463.080944 | 0.616003 |
+
+RMSLE를 주요 선정 지표로 사용했기 때문에 가장 낮은 RMSLE를 기록한 LightGBM을 최종 구조로 선택하였다.
+
+---
+
+# 🧩 앙상블 비교
+
+## Voting
+
+RandomForest, LightGBM, XGBoost의 예측값을 단순 평균하여 최종 예측값을 생성하였다.
 
 ```text
-Trial 생성
-    ↓
-모델 학습
-    ↓
-Validation 평가
-    ↓
-RMSLE 계산
-    ↓
-Best Parameter 선택
+RandomForest Prediction
+LightGBM Prediction
+XGBoost Prediction
+          ↓
+       평균
+          ↓
+Voting Prediction
 ```
 
-## 주요 튜닝 파라미터
+## OOF Stacking
 
-- n_estimators
-- learning_rate
-- num_leaves
-- max_depth
-- min_child_samples
-- subsample
-- colsample_bytree
-- reg_alpha
-- reg_lambda
+날짜 단위 `TimeSeriesSplit`으로 생성한 OOF 예측값을 메타 피처로 사용하고, Ridge 회귀를 메타 모델로 적용하였다.
 
----
+```text
+RF · LGBM · XGB
+      ↓
+날짜 단위 OOF 예측
+      ↓
+log1p 메타 피처
+      ↓
+Ridge Meta Model
+      ↓
+Stacking Prediction
+```
 
-# Optuna 적용 전·후 비교
-
-> (MLflow 결과 추가 예정)
-
-| 모델 | Before | After | 향상 |
-|------|-------:|------:|------:|
-| RandomForest | (추가 예정) | 0.175047 | - |
-| XGBoost | (추가 예정) | 0.181533 | - |
-| LightGBM | (추가 예정) | **0.170042** | - |
+Voting과 Stacking은 RMSE·MAE·R²에서 일부 장점을 보였지만 RMSLE 기준으로는 LightGBM 단일 모델보다 낮은 성능을 기록하지 못했다.
 
 ---
 
-# 최종 모델 선정
+# 🏆 최종 모델 선정 이유
 
-LightGBM을 최종 서비스 모델로 선정하였다.
+LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같다.
 
-선정 이유
-
-- 가장 낮은 RMSLE
-- 빠른 학습 속도
-- 빠른 추론 속도
-- 일반화 성능 우수
+- 후보 모델 중 가장 낮은 2024 Validation RMSLE
+- 앙상블보다 단순한 추론 구조
+- 서비스 응답에 적합한 빠른 추론
+- 비선형 관계와 다수의 수치 피처 처리
 - Feature Importance 제공
-- FastAPI 서비스 적용 적합
+- 2025 Hold-out에서도 안정적인 일반화 성능 확인
 
 ---
 
-# Feature Importance
+# 🌳 LightGBM Feature Importance
 
-> (LightGBM Feature Importance 이미지 추가 예정)
+## 상위 20개 피처
+
+| 순위 | Feature | Importance |
+|---:|:---|---:|
+| 1 | `station_weekday_hour_mean` | 4,138 |
+| 2 | `station_holiday_hour_mean` | 3,093 |
+| 3 | `week_of_year` | 2,996 |
+| 4 | `day_of_week` | 2,454 |
+| 5 | `temp` | 2,437 |
+| 6 | `hour` | 1,946 |
+| 7 | `humid` | 1,864 |
+| 8 | `day_sales` | 1,831 |
+| 9 | `station_hour_std` | 1,549 |
+| 10 | `rainfall` | 1,508 |
+| 11 | `total_population` | 1,464 |
+| 12 | `day_population` | 1,460 |
+| 13 | `wind_speed` | 1,446 |
+| 14 | `is_holiday` | 1,383 |
+| 15 | `weekday_sales` | 1,348 |
+| 16 | `station_hour_median` | 1,273 |
+| 17 | `station_id` | 1,110 |
+| 18 | `weekend_sales` | 1,024 |
+| 19 | `month` | 939 |
+| 20 | `month_sin` | 933 |
+
+과거 역별·요일별·시간대별 통계가 가장 높은 중요도를 기록했으며, 날씨·매출·생활인구 피처도 주요 변수로 사용되었다.
+
+```md
+<img src="img/lightgbm_feature_importance.png" width="850">
+```
 
 ---
 
-# SHAP Analysis
+# 🔍 SHAP 분석
 
-> (SHAP Summary Plot 추가 예정)
+현재 최종 노트북에는 LightGBM 기본 Feature Importance가 구현되어 있지만 SHAP 분석 코드는 포함되어 있지 않다.
 
----
+추후 SHAP 분석을 추가하면 개별 예측에서 각 피처가 승객 수를 증가 또는 감소시키는 방향을 확인할 수 있다.
 
-# Validation & Hold-out
-
-Validation과 2025 Hold-out 데이터를 이용하여 모델의 일반화 성능을 검증하였다.
-
-> <img src="img/Validation.png" width="700">
-
-> <img src="img/2025_Hold-out.png" width="700">
+```md
+<img src="img/shap_summary.png" width="850">
+```
 
 ---
 
-# 📋 최종 모델 성능
+# 📉 2025 Hold-out 최종 평가
 
-| 모델 | RMSLE |
-|------|------:|
-| **LightGBM** | **0.170042** |
-| RandomForest | 0.175047 |
-| XGBoost | 0.181533 |
-| LinearRegression | 0.496357 |
+2024년 Validation에서 선정한 LightGBM을 2022~2024년 전체 데이터로 재학습한 뒤, 모델 선택에 사용하지 않은 2025년 데이터를 평가하였다.
+
+| 지표 | 결과 |
+|:---|---:|
+| RMSLE | **0.165954** |
+| RMSE | **712.129056** |
+| MAE | **413.757989** |
+| R² | **0.970381** |
+
+## 역별 Hold-out 결과
+
+| 역 | RMSLE | RMSE | MAE | R² |
+|:---|---:|---:|---:|---:|
+| 신도림역 | 0.118434 | 466.108570 | 317.620329 | 0.970029 |
+| 홍대입구역 | 0.122232 | 831.171933 | 551.412139 | 0.961471 |
+| 을지로입구역 | 0.124107 | 522.616240 | 299.778922 | 0.980508 |
+| 삼성역 | 0.146590 | 689.524357 | 399.264526 | 0.971114 |
+| 구로디지털단지역 | 0.162611 | 439.002331 | 234.471612 | 0.988118 |
+| 선릉역 | 0.181729 | 498.743196 | 279.309557 | 0.984824 |
+| 신림역 | 0.187888 | 403.791294 | 271.891198 | 0.980804 |
+| 강남역 | 0.190056 | 732.691839 | 466.201545 | 0.979296 |
+| 잠실역 | 0.194534 | 1,006.659353 | 593.836096 | 0.949981 |
+| 성수역 | 0.202209 | 1,123.894647 | 724.985244 | 0.903705 |
+
+```md
+<img src="img/2025_Hold-out.png" width="850">
+<img src="img/holdout_actual_vs_prediction.png" width="850">
+<img src="img/holdout_residual.png" width="850">
+```
+
+---
+
+# 🧪 MLflow 실험 관리
+
+## Tracking 설정
+
+- Tracking URI: 팀 MLflow Server
+- Experiment: `seoul_subway`
+- 개발 Run: `final_{model_name}`
+- 최종 Hold-out Run: `final_final_LightGBM`
+- Artifact Run: `final_artifact_LightGBM`
+
+## 기록 항목
+
+### Parameters
+
+- 타깃 및 변환 방식
+- Feature 개수
+- Optuna Trial 수
+- CV Fold 수
+- 과거 통계 OOF Fold 수
+- 모델별 Best Parameter
+
+### Metrics
+
+- Validation RMSLE
+- Validation RMSE
+- Validation MAE
+- Validation R²
+- CV RMSLE 및 표준편차
+- Hold-out RMSLE
+- Hold-out RMSE
+- Hold-out MAE
+- Hold-out R²
+
+### Artifacts
+
+- 최종 Joblib 모델
+- 2025 Hold-out 예측 CSV
+
+```md
+<img src="img/mlflow_runs.png" width="850">
+<img src="img/mlflow_model_comparison.png" width="850">
+```
+
+---
+
+# 💾 최종 모델 Artifact
+
+최종 저장 파일에는 모델 객체뿐 아니라 서비스 추론에 필요한 전처리 정보도 함께 저장한다.
+
+```text
+model
+model_name
+feature_columns
+target_column
+target_stations
+history_tables
+history_fallback_value
+best_rf_params
+best_lgbm_params
+best_xgb_params
+development_scores
+holdout_metrics
+train_period
+holdout_period
+target_transform
+prediction_inverse_transform
+random_seed
+optuna_trials
+created_at
+```
+
+- 모델 파일: `models_pkl/subway_final_model.pkl`
+- Hold-out 결과: `models_pkl/subway_2025_holdout_predictions.csv`
+- 서비스 로딩 우선순위: `subway_final_model_v10.pkl` → `subway_final_model.pkl`
+
+저장 직후 모델을 다시 불러와 Hold-out 예측값을 비교했으며, 저장 전후 최대 차이는 **0.0**으로 확인되었다.
 
 ---
 
 # 🗄 Database
 
-## 데이터베이스 설계 목적
+## 데이터베이스 설계
 
-사용자 기능과 머신러닝 서비스를 안정적으로 운영하기 위해 관계형 데이터베이스(MySQL)를 구축하였다.
+서비스는 SQLAlchemy ORM 기반으로 MySQL을 사용하며 사용자 기능과 머신러닝 서비스를 모두 DB 중심으로 구성하였다.
 
-- 사용자별 데이터 관리
-- 머신러닝 학습 데이터 관리
-- 서비스 운영 데이터 관리
-- 관리자 기능 지원
+### 핵심 테이블
+
+| 구분 | 테이블 | 설명 |
+|:---|:---|:---|
+| 사용자 | user | 회원 정보 및 권한 |
+| 사용자 | favorite_station | 관심 역 |
+| 사용자 | prediction_history | 예측 기록 |
+| 사용자 | suggestion | 건의사항 |
+| 지하철 | subway_station | 역 정보 |
+| 지하철 | subway_hourly | 시간대 승객 수 |
+| 외부 | holidays | 공휴일 |
+| 외부 | weather_processed | 기상 |
+| 외부 | subway_population_processed | 생활인구 |
+| 외부 | subway_store_processed | 상권 |
+| 외부 | subway_school_processed | 학교 |
+| 외부 | events | 행사 |
 
 ---
 
 ## ERD
 
-> <img src="img/2025_Hold-out.png" width="700">
+> ERD 이미지 추가 예정
+
+```md
+<img src="img/erd.png" width="900">
+```
 
 ---
 
-## 주요 테이블
+# 🌐 FastAPI & Swagger
 
-### 사용자
+FastAPI의 자동 문서 기능을 이용하여 API를 관리하였다.
 
-| 테이블 | 설명 |
-|---------|------|
-| user | 회원 정보 |
-| favorite_station | 관심 역 |
-| prediction_history | 예측 기록 |
-| suggestion | 건의사항 |
-
-### 지하철
-
-| 테이블 | 설명 |
-|---------|------|
-| subway_station | 역 정보 |
-| subway_hourly | 시간대 승객수 |
-
-### 외부 데이터
-
-- holidays
-- event
-- subway_population_processed
-- subway_store_processed
-- subway_school_processed
-- weather_processed
-
----
-
-# 📡 Swagger
-
-FastAPI에서 자동 생성되는 API 문서를 활용하였다.
+## User
 
 - 회원가입
-- 로그인(JWT)
-- 예측 API
-- 관심 역
-- 건의사항
-- 관리자 API
+- 로그인
+- 내 정보
+- 최근 로그인
 
-> <table>
-  <tbody>
-    <tr>
-      <td align="center"><img src="img/subway.jpg" width="400"></td>
-      <td>
-        <b>지하철 기본정보</b>
-        <ul>
-          <li>전체 지하철역 목록 조회 및 역별 시간대별 혼잡도 데이터 제공</li>
-          <li>지하철역 혼잡도 예측 요청 처리</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td align="center"><img src="img/user.jpg" width="350"></td>
-      <td>
-        <b>사용자 정보 및 인증</b>
-        <ul>
-          <li>신규 회원가입 (<code>/users/signup</code>) 및 로그인/JWT 발급 (<code>/users/login</code>)</li>
-          <li>내 혼잡도 예측 이력 조회 (<code>GET /prediction-history/me</code>)</li>
-          <li>개별 및 전체 예측 이력 삭제 (<code>DELETE /prediction-history/...</code>)</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td align="center"><img src="img/admin1.jpg" width="400"></td>
-      <td>
-        <b>관리자 정보 (통계 및 모니터링)</b>
-        <ul>
-          <li>시스템 요약, 모델 성능 지표(MAE/RMSE), 시간대별/일별/월별 혼잡도 통계 조회</li>
-          <li>홀드아웃 검증 산점도 및 역사 이슈 현황 모니터링</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td align="center"><img src="img/admin2.jpg" width="400"></td>
-      <td>
-        <b>관리자 데이터 관리</b>
-        <ul>
-          <li>사용자 권한/상태 변경 및 계정 삭제</li>
-          <li>공지사항/이벤트 등록 및 삭제, 사용자 건의사항 처리 상태 변경</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td align="center"><img src="img/predict2.jpg" width="400"></td>
-      <td>
-        <b>혼잡도 예측</b>
-        <ul>
-          <li>예측 대상 지하철역 목록 조회</li>
-          <li>날짜 및 시간 조건 기반의 미래 혼잡도 예측 API</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td align="center"><img src="img/suggestions.jpg" width="400"></td>
-      <td>
-        <b>건의사항</b>
-        <ul>
-          <li>사용자 건의사항 작성 및 제출</li>
-          <li>내가 작성한 건의사항 목록 조회</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td align="center"><img src="img/favorites.jpg" width="400"></td>
-      <td>
-        <b>관심역</b>
-        <ul>
-          <li>즐겨찾기(관심 역) 목록 조회, 추가 및 삭제 기능</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td align="center"><img src="img/default.jpg" width="400"></td>
-      <td>
-        <b>기본값 (페이지 라우트)</b>
-        <ul>
-          <li>관리자 대시보드, 예측 페이지, 마이페이지, 메인(Index) 웹 페이지 라우팅</li>
-        </ul>
-      </td>
-    </tr>
-  </tbody>
-</table>
+## Prediction
+
+- 승객 수 예측
+- 예측 기록 조회
+- 예측 기록 삭제
+
+## Favorite
+
+- 관심 역 등록
+- 관심 역 삭제
+- 관심 역 조회
+
+## Suggestion
+
+- 건의사항 등록
+- 내 건의사항 조회
+
+## Admin
+
+- 회원 관리
+- 행사 관리
+- 건의사항 상태 변경
+- 통계 조회
+
+```md
+<img src="img/swagger.png" width="900">
+```
 
 ---
 
@@ -774,48 +835,56 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
 
 ## 메인
 
-> <img src="img/main.jpg" width="700">
+> 이미지 추가
 
 ## 예측
 
-> <img src="img/predict.jpg" width="700">
+> 이미지 추가
 
-## 예측결과 
+## 결과
 
-> <img src="img/predict_play.jpg" width="700">
+> 이미지 추가
 
 ## 마이페이지
 
-> <img src="img/mypage.png" width="700">
+- 최근 예측 기록
+- 관심 역
+- 내 건의사항
+- 처리 상태 확인
 
 ## 관리자
 
-> <img src="img/admin.jpg" width="700">
+- Dashboard
+- 회원 관리
+- 행사 관리
+- 건의사항 관리
+- 통계
 
 ---
 
-# 🧩 트러블슈팅
+# 🔧 Trouble Shooting
 
 | 문제 | 원인 | 해결 | 결과 |
-|------|------|------|------|
-| 데이터 누수 | 무작위 분할 | 시계열 분할 | 일반화 성능 향상 |
+|:---|:---|:---|:---|
+| 데이터 누수 | 미래 통계 사용 | 과거 통계 OOF 생성 | 일반화 향상 |
 | 역명 불일치 | 데이터셋 표기 차이 | 역명 정규화 | Join 성공 |
-| localStorage 저장 | 사용자 구분 불가 | MySQL DB 저장 | 사용자별 관리 |
-| JWT 401 | 만료 토큰 | 재로그인 및 Bearer | 정상 인증 |
-| suggestion_time 오류 | ORM과 DB 불일치 | 테이블 재생성 | 컬럼 생성 |
-| last_login_at NULL | 저장 코드 없음 | 로그인 시 DB 저장 | 최근 로그인 확인 |
-| Railway DB 연결 실패 | 환경변수 누락 | 환경변수 수정 | 정상 배포 |
+| LocalStorage 저장 | 사용자 분리 불가 | PredictionHistory DB 저장 | 계정별 기록 |
+| Favorites 로컬 저장 | 새 계정에도 동일 데이터 | DB 저장 | 사용자별 관리 |
+| Suggestion 상태 관리 | 상태 저장 없음 | ENUM 컬럼 및 관리자 수정 API | 처리 상태 표시 |
+| suggestion_time 컬럼 오류 | ORM-DB 불일치 | 테이블 재생성 | 정상 조회 |
+| last_login_at 미기록 | 로그인 갱신 없음 | 로그인 시 DB 업데이트 | 최근 로그인 확인 |
+| Railway DB 연결 실패 | 환경변수 누락 | Railway Variables 수정 | 정상 배포 |
 
 ---
 
-## 개선 결과
+# 📈 프로젝트 결과
 
-- LocalStorage → MySQL 전환
-- 사용자별 데이터 분리
-- 관리자 상태 실시간 반영
-- 시계열 데이터 누수 방지
-- Optuna 최적화
+- FastAPI 기반 예측 서비스 구축
+- 사용자/관리자 기능 구현
+- MySQL 기반 데이터 관리
+- Optuna 자동 튜닝
 - MLflow 실험 관리
+- LightGBM 최종 모델 서비스 적용
 - Railway 배포 완료
 
 ---
@@ -825,52 +894,62 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
 ## 잘한 점
 
 - 다양한 회귀 모델 비교
-- Optuna 기반 자동 튜닝
-- FastAPI + LightGBM 서비스 구현
-- 사용자/관리자 기능 구현
-- DB 기반 서비스 구조 구축
+- Optuna를 이용한 자동 최적화
+- MLflow 기반 실험 관리
+- FastAPI와 머신러닝 통합
+- 관리자 페이지 구현
 
 ## 아쉬운 점
 
-- 프로젝트 기간 부족
-- 모바일 UI 일부 개선 필요
+- 모바일 UI 개선 필요
 - 실시간 데이터 미적용
+- SHAP 분석 미적용
 
 ---
 
 # 🚀 향후 개선
 
-- 실시간 데이터 수집
-- 자동 재학습
-- Docker
-- GitHub Actions(CI/CD)
+- 실시간 API 기반 자동 데이터 수집
+- SHAP 기반 예측 설명
+- Docker 컨테이너화
+- GitHub Actions 기반 CI/CD
 - Redis Cache
-- SHAP 분석 고도화
-- Transformer 기반 모델 비교
+- 자동 재학습 파이프라인
+- 모델 Registry 활용
 
 ---
 
 # 📅 프로젝트 Timeline
 
 ```text
-1주차
+Week 1
 데이터 수집 및 DB 구축
-        │
-2주차
-EDA 및 Feature Engineering
-        │
-3주차
-모델 비교
-        │
-4주차
-Optuna 튜닝
-        │
-5주차
-FastAPI 서비스 개발
-        │
-6주차
+      ↓
+Week 2
+EDA · Feature Engineering
+      ↓
+Week 3
+Baseline 모델 비교
+      ↓
+Week 4
+Optuna · MLflow
+      ↓
+Week 5
+FastAPI 개발
+      ↓
+Week 6
 Railway 배포
+      ↓
+Week 7
+서비스 고도화
 ```
 
+---
+
+# 🙏 Thanks
+
+본 프로젝트는 공공데이터 기반 머신러닝 서비스 개발 전 과정을 경험하기 위해 수행하였다.
+
+데이터 수집부터 Feature Engineering, 모델 개발, 하이퍼파라미터 튜닝, MLflow 실험 관리, FastAPI 서비스 구현, Railway 배포까지 전체 파이프라인을 직접 구축하였다.
 
 
