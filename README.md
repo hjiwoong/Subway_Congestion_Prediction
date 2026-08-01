@@ -936,11 +936,11 @@ Validation과 2025 Hold-out 평가 결과를 바탕으로 최종 서비스 모�
 
 | 팀원       | 담당 모델 | 주요 내용 |
 |----------|-----------|-----------|
-| **서동명 ** | 모델 비교 및 최종 튜닝 | LinearRegression, RandomForest, XGBoost, LightGBM 모델의 성능을 비교하고 추가적인 하이퍼파라미터 튜닝 및 성능 보정을 수행하여 최종 모델 선정에 기여 |
-| **김민지 ** | LinearRegression | 선형 회귀 모델 구현 및 성능 분석, 규제 기반 파라미터 실험 |
-| **김지수 ** | RandomForest | RandomForest 모델 구현 및 Optuna 기반 하이퍼파라미터 튜닝 |
-| **김태환 ** | XGBoost | XGBoost 모델 구현 및 하이퍼파라미터 최적화 |
-| **전지웅 ** | LightGBM | LightGBM 모델 구현 및 하이퍼파라미터 튜닝을 통해 최종 서비스 모델 개발 |
+| **서동명**  | 모델 비교 및 최종 튜닝 | LinearRegression, RandomForest, XGBoost, LightGBM 모델의 성능을 비교하고 추가적인 하이퍼파라미터 튜닝 및 성능 보정을 수행하여 최종 모델 선정에 기여 |
+| **김민지**  | LinearRegression | 선형 회귀 모델 구현 및 성능 분석, 규제 기반 파라미터 실험 |
+| **김지수**  | RandomForest | RandomForest 모델 구현 및 Optuna 기반 하이퍼파라미터 튜닝 |
+| **김태환**  | XGBoost | XGBoost 모델 구현 및 하이퍼파라미터 최적화 |
+| **전지웅**  | LightGBM | LightGBM 모델 구현 및 하이퍼파라미터 튜닝을 통해 최종 서비스 모델 개발 |
 
 ---
 
