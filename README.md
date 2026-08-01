@@ -699,7 +699,8 @@ Validation과 2025 Hold-out 평가 결과를 바탕으로 최종 서비스 모�
 # ERD
 
 <p align="center">
-    <p align="center"><a href="./img/subway_erd.png"><imgsrc="./img/subway_erd.png"alt="지하철 혼잡도 예측 시스템 ERD"width="100%"></a></p><p align="center"><sub>이미지를 클릭하면 원본 크기로 확인할 수 있습니다.</sub></p>
+    <img src="img/subway_erd.png" width="1100">
+</p>
 
 <p align="center">
     <b>서울시 지하철 혼잡도 예측 시스템 데이터베이스 구조</b>
