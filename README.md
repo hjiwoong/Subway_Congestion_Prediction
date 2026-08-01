@@ -396,14 +396,19 @@ Optuna를 이용하여
     <b>서울시 지하철 혼잡도 예측 시스템 데이터베이스 구조</b>
 </p>
 
+---
+
 ## 주요 엔드포인트
 
 **회원 / 인증**
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| POST | `/users/signup` | 회원가입 |
-| POST | `/users/login` | 로그인 (JWT 발급) |
+| POST | `/users/signup` | 회원가입         |
+| POST | `/users/login`  | 로그인 (JWT 발급) |
+| GET | `/prediction-history/me` | 내 예측 이력 조회 |
+| DELETE | `/prediction-history/{history_id}` | 특정 예측 이력 |
+| DELETE | `/prediction-history/me/all` | 전체 예측 이력 |
 <br>
 
 **지하철 / 혼잡도 예측**
@@ -578,10 +583,11 @@ Optuna를 이용하여
     <tr>
       <td align="center"><img src="img/user.jpg" width="350"></td>
       <td>
-        <b>사용자 가입정보</b>
+        <b>사용자 정보 및 인증</b>
         <ul>
-          <li>신규 회원가입 처리 (<code>/users/signup</code>)</li>
-          <li>로그인 및 인증 토큰(JWT) 발급 (<code>/users/login</code>)</li>
+          <li>신규 회원가입 (<code>/users/signup</code>) 및 로그인/JWT 발급 (<code>/users/login</code>)</li>
+          <li>내 혼잡도 예측 이력 조회 (<code>GET /prediction-history/me</code>)</li>
+          <li>개별 및 전체 예측 이력 삭제 (<code>DELETE /prediction-history/...</code>)</li>
         </ul>
       </td>
     </tr>
