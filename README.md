@@ -445,7 +445,6 @@ Validation과 2025 Hold-out 평가 결과를 바탕으로 최종 서비스 모�
 <img src="img/2025_Hold-out.png" width="700">
 
 ---
-# 🗄️ Database
 
 # 🗄️ Database ERD
 
@@ -454,6 +453,16 @@ Validation과 2025 Hold-out 평가 결과를 바탕으로 최종 서비스 모�
 사용자 정보, 즐겨찾기, 예측 기록을 관리하며 지하철역을 중심으로
 생활인구, 상권, 학교, 행사, 시간대별 이용량, 기상 데이터를 통합하여
 혼잡도 예측 모델의 학습 및 서비스에 활용합니다.
+
+# ERD
+
+<p align="center">
+    <img src="img/subway_erd.png" width="1100">
+</p>
+
+<p align="center">
+    <b>서울시 지하철 혼잡도 예측 시스템 데이터베이스 구조</b>
+</p>
 
 ---
 
@@ -527,16 +536,6 @@ Validation과 2025 Hold-out 평가 결과를 바탕으로 최종 서비스 모�
 | `weather_processed` | UNIQUE(date) |
 
 ---
-
-# ERD
-
-<p align="center">
-    <img src="img/subway_erd.png" width="1100">
-</p>
-
-<p align="center">
-    <b>서울시 지하철 혼잡도 예측 시스템 데이터베이스 구조</b>
-</p>
 
 ---
 
