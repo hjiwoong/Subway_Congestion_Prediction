@@ -1695,7 +1695,7 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
 > <table>
   <tbody>
     <tr>
-      <td align="center"><img src="img/subway.jpg" width="400"></td>
+      <td align="center"><img src="img/subway.jpg" width="400"> <img src="img/user.jpg" width="350"> <img src="img/admin1.jpg" width="400"> <img src="img/admin2.jpg" width="400"> <img src="img/predict2.jpg" width="400"> <img src="img/suggestions.jpg" width="400"> <img src="img/favorites.jpg" width="400"> <img src="img/default.jpg" width="400"></td>
       <td>
         <b>지하철 기본정보</b>
         <ul>
@@ -1705,7 +1705,7 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/user.jpg" width="350"></td>
+      <td align="center"><img src="img/user.jpg" width="350"> <img src="img/admin1.jpg" width="400"> <img src="img/admin2.jpg" width="400"> <img src="img/predict2.jpg" width="400"> <img src="img/suggestions.jpg" width="400"> <img src="img/favorites.jpg" width="400"> <img src="img/default.jpg" width="400"></td>
       <td>
         <b>사용자 정보 및 인증</b>
         <ul>
@@ -1716,7 +1716,7 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/admin1.jpg" width="400"></td>
+      <td align="center"><img src="img/admin1.jpg" width="400"> <img src="img/admin2.jpg" width="400"> <img src="img/predict2.jpg" width="400"> <img src="img/suggestions.jpg" width="400"> <img src="img/favorites.jpg" width="400"> <img src="img/default.jpg" width="400"></td>
       <td>
         <b>관리자 정보 (통계 및 모니터링)</b>
         <ul>
@@ -1726,7 +1726,7 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/admin2.jpg" width="400"></td>
+      <td align="center"><img src="img/admin2.jpg" width="400"> <img src="img/predict2.jpg" width="400"> <img src="img/suggestions.jpg" width="400"> <img src="img/favorites.jpg" width="400"> <img src="img/default.jpg" width="400"></td>
       <td>
         <b>관리자 데이터 관리</b>
         <ul>
@@ -1736,7 +1736,7 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/predict2.jpg" width="400"></td>
+      <td align="center"><img src="img/predict2.jpg" width="400"> <img src="img/suggestions.jpg" width="400"> <img src="img/favorites.jpg" width="400"> <img src="img/default.jpg" width="400"></td>
       <td>
         <b>혼잡도 예측</b>
         <ul>
@@ -1746,7 +1746,7 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/suggestions.jpg" width="400"></td>
+      <td align="center"><img src="img/suggestions.jpg" width="400"> <img src="img/favorites.jpg" width="400"> <img src="img/default.jpg" width="400"> </td>
       <td>
         <b>건의사항</b>
         <ul>
@@ -1756,7 +1756,7 @@ FastAPI에서 자동 생성되는 API 문서를 활용하였다.
       </td>
     </tr>
     <tr>
-      <td align="center"><img src="img/favorites.jpg" width="400"></td>
+      <td align="center"><img src="img/favorites.jpg" width="400"> <img src="img/default.jpg" width="400"></td>
       <td>
         <b>관심역</b>
         <ul>

@@ -7,24 +7,6 @@
 - **최종 모델**: LightGBM v10
 - **서비스 입력 시간**: 06:00~23:00
 
----
-
-# 📑 목차 — Part 1
-
-1. 프로젝트 소개
-2. 프로젝트 목표와 주요 기능
-3. 시스템 구조
-4. 프로젝트 구조
-5. 기술 스택
-6. 데이터 구성
-7. EDA
-8. 데이터 파이프라인
-9. Feature Engineering
-10. 데이터 분할
-11. 가설 수립
-
----
-
 # 📌 프로젝트 소개
 
 출퇴근 시간, 공휴일, 행사 및 주변 상권 특성에 따라 지하철역의 이용량은 크게 달라진다.  
@@ -70,6 +52,7 @@
 ---
 
 # 🔄 서비스 흐름
+<img src="img/Seee.png" width="850">
 
 ```text
 사용자
@@ -211,9 +194,9 @@ subway_project/
 
 ```md
 <!-- 아래 파일을 img 폴더에 추가하면 자동으로 표시됨 -->
-<img src="img/eda_hourly_passenger.png" width="850">
-<img src="img/eda_weekday_passenger.png" width="850">
-<img src="img/eda_station_passenger.png" width="850">
+<img src="img/eda_T.png" width="850">
+<img src="img/eda_W.png" width="850">
+<img src="img/eda_S_T.png" width="850">
 <img src="img/eda_correlation_heatmap.png" width="850">
 ```
 
@@ -625,7 +608,7 @@ LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같
 과거 역별·요일별·시간대별 통계가 가장 높은 중요도를 기록했으며, 날씨·매출·생활인구 피처도 주요 변수로 사용되었다.
 
 ```md
-<img src="img/lightgbm_feature_importance.png" width="850">
+<img src="img/Feature_importance.png" width="850">
 ```
 
 ---
@@ -669,9 +652,9 @@ LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같
 | 성수역 | 0.202209 | 1,123.894647 | 724.985244 | 0.903705 |
 
 ```md
-<img src="img/2025_Hold-out.png" width="850">
-<img src="img/holdout_actual_vs_prediction.png" width="850">
-<img src="img/holdout_residual.png" width="850">
+<img src="img/시간대별.png" width="850">
+<img src="img/역별.png" width="850">
+<img src="img/T-F.png" width="850">
 ```
 
 ---
@@ -715,7 +698,7 @@ LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같
 - 2025 Hold-out 예측 CSV
 
 ```md
-<img src="img/mlflow_runs.png" width="850">
+<img src="img/2025_Hold-out.png" width="850">
 <img src="img/mlflow_model_comparison.png" width="850">
 ```
 
@@ -782,10 +765,8 @@ created_at
 
 ## ERD
 
-> ERD 이미지 추가 예정
-
 ```md
-<img src="img/erd.png" width="900">
+<img src="img/subway_erd.png" width="1100">
 ```
 
 ---
@@ -826,7 +807,14 @@ FastAPI의 자동 문서 기능을 이용하여 API를 관리하였다.
 - 통계 조회
 
 ```md
-<img src="img/swagger.png" width="900">
+<img src="img/subway.jpg" width="400">
+<img src="img/user.jpg" width="350">
+<img src="img/admin1.jpg" width="400">
+<img src="img/admin2.jpg" width="400">
+<img src="img/predict2.jpg" width="400">
+<img src="img/suggestions.jpg" width="400">
+<img src="img/favorites.jpg" width="400">   
+<img src="img/default.jpg" width="400">
 ```
 
 ---
@@ -835,30 +823,23 @@ FastAPI의 자동 문서 기능을 이용하여 API를 관리하였다.
 
 ## 메인
 
-> 이미지 추가
+> <img src="img/main.jpg" width="700">
 
 ## 예측
 
-> 이미지 추가
+> <img src="img/predict.jpg" width="700">
 
-## 결과
+## 예측결과 
 
-> 이미지 추가
+> <img src="img/predict_play.jpg" width="700">
 
 ## 마이페이지
 
-- 최근 예측 기록
-- 관심 역
-- 내 건의사항
-- 처리 상태 확인
+> <img src="img/mypage.png" width="700">
 
 ## 관리자
 
-- Dashboard
-- 회원 관리
-- 행사 관리
-- 건의사항 관리
-- 통계
+> <img src="img/admin.jpg" width="700">
 
 ---
 
