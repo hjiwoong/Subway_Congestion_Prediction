@@ -79,12 +79,11 @@ Prediction History 저장
 ---
 
 ## 🔄 서비스 흐름도
-<img src="img/flowchart.png" width="850">
+<img src="img/Seee.png" width="850">
 
 ---
 
 ## 🏗️ 시스템 아키텍처
-<img src="img/architecture.png" width="850">
 
 ```text
                    서울 열린데이터
@@ -185,7 +184,6 @@ subway_project/
 ---
 
 ## 🔗 데이터 파이프라인
-<img src="img/pipeline.png" width="850">
 
 ```text
 공공데이터 수집
