@@ -82,12 +82,12 @@ Prediction History 저장
 ---
 
 # FlowCgart
-<img src="img/flowchart.png" width="700">
+<img src="img/flowchart.png" width="400">
 
 ---
 
 # 시스템 아키텍처
-<img src="img/architecture.png" width="700">
+<img src="img/architecture.png" width="400">
 
 ```text
                    서울 열린데이터
@@ -188,7 +188,7 @@ subway_project/
 ---
 
 # 데이터 파이프라인
-<img src="img/pipeline.png" width="700">
+<img src="img/pipeline.png" width="400">
 
 ```text
 공공데이터 수집
