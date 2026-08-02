@@ -9,7 +9,7 @@
 
 # 📌 프로젝트 소개
 
-출퇴근 시간, 공휴일, 행사 및 주변 상권 특성에 따라 지하철역의 이용량은 크게 달라진다.  
+출퇴근 시간, 공휴일, 행사 및 주변 상권 특성에 따라 지하철역의 이용량은 크게 달라진다.
 본 프로젝트는 서울시 지하철 승하차 데이터에 공휴일, 날씨, 상권 매출, 생활인구, 행사, 학교 데이터를 결합해 **역·날짜·시간 단위 승객 수**를 예측한다.
 
 모델 학습에는 **2022~2024년** 데이터를 사용하고, 학습과 튜닝에 사용하지 않은 2025년 전체 데이터를 최종 Hold-out으로 분리했다. 서비스에서는 사용자가 **역·날짜·06~23시를** 선택하면 LightGBM 모델이 승객 수를 예측하고, 결과와 혼잡도 정보를 사용자별 예측 기록에 저장한다.
@@ -35,6 +35,21 @@
 
 ---
 
+---
+
+## 👥 팀원 소개
+
+<!-- 팀원 정보를 채워주세요 -->
+
+| 이름 | 역할 | 담당 | GitHub |
+|  | --- | --- | --- |
+| 서동명 | 팀장 | 백엔드·ML | [tjehdaud01@gmail.com](https://github.com/tjehdaud01) |
+| 김민지 | 팀원 | 프론트엔드 | [gimm00999@gmail.com](https://github.com/gimm00999) |
+| 김지수 | 팀원 | 프론트엔드 | [mister1321@gmail.com](https://github.com/mister1321) |
+| 김태환 | 팀원 | DB·API | [deartoms44@gmail.com](https://github.com/deartoms44) |
+| 전지웅 | 팀원 | 관리자·배포 | [@junjiwoong52@gmail.com](https://github.com/junjiwoong52) |
+
+--- 
 # ✨ 주요 기능
 
 | 구분 | 기능 | 저장 방식 |
@@ -190,11 +205,10 @@ subway_project/
 | 원본 시간 | 05~24시 |
 | 타깃 | `passenger_count` |
 
-## 추가할 시각화
+## 시각화
 
 ---
 
-<!-- 아래 파일을 img 폴더에 추가하면 자동으로 표시됨 -->
 <img src="img/eda_T.png" width="850">
 <img src="img/eda_W.png" width="850">
 <img src="img/eda_S_T.png" width="850">
