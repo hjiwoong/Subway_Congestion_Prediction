@@ -39,17 +39,15 @@
 
 ## 👥 팀원 소개
 
-<!-- 팀원 정보를 채워주세요 -->
+| 이름 | 역할 | 담당         | GitHub |
+|:---|:---|:-----------|:---|
+| **서동명** | 팀장 | 풀스택 · 머신러닝 | [@tjehdaud01](https://github.com/tjehdaud01) |
+| **김민지** | 팀원 | 프론트엔드 · PPT  | [@gimm00999](https://github.com/gimm00999) |
+| **김지수** | 팀원 | 프론트엔드      | [@mister1321](https://github.com/mister1321) |
+| **김태환** | 팀원 | DB · API   | [@deartoms44](https://github.com/deartoms44) |
+| **전지웅** | 팀원 | 관리자 · 백엔드  | [@junjiwoong52](https://github.com/junjiwoong52) |
 
-| 이름 | 역할 | 담당 | GitHub |
-|  | --- | --- | --- |
-| 서동명 | 팀장 | 백엔드·ML | [tjehdaud01@gmail.com](https://github.com/tjehdaud01) |
-| 김민지 | 팀원 | 프론트엔드 | [gimm00999@gmail.com](https://github.com/gimm00999) |
-| 김지수 | 팀원 | 프론트엔드 | [mister1321@gmail.com](https://github.com/mister1321) |
-| 김태환 | 팀원 | DB·API | [deartoms44@gmail.com](https://github.com/deartoms44) |
-| 전지웅 | 팀원 | 관리자·배포 | [@junjiwoong52@gmail.com](https://github.com/junjiwoong52) |
-
---- 
+---
 # ✨ 주요 기능
 
 | 구분 | 기능 | 저장 방식 |
