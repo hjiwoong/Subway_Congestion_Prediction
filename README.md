@@ -743,29 +743,88 @@ created_at
 
 서비스는 SQLAlchemy ORM 기반으로 MySQL을 사용하며 사용자 기능과 머신러닝 서비스를 모두 DB 중심으로 구성하였다.
 
-### 핵심 테이블
-
-| 구분 | 테이블 | 설명 |
-|:---|:---|:---|
-| 사용자 | user | 회원 정보 및 권한 |
-| 사용자 | favorite_station | 관심 역 |
-| 사용자 | prediction_history | 예측 기록 |
-| 사용자 | suggestion | 건의사항 |
-| 지하철 | subway_station | 역 정보 |
-| 지하철 | subway_hourly | 시간대 승객 수 |
-| 외부 | holidays | 공휴일 |
-| 외부 | weather_processed | 기상 |
-| 외부 | subway_population_processed | 생활인구 |
-| 외부 | subway_store_processed | 상권 |
-| 외부 | subway_school_processed | 학교 |
-| 외부 | events | 행사 |
-
 ---
-
 ## ERD
 
 
 <img src="img/subway_erd.png" width="1100">
+
+---
+
+## 주요 엔드포인트
+
+**회원 / 인증**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| POST | `/users/signup` | 회원가입         |
+| POST | `/users/login`  | 로그인 (JWT 발급) |
+| GET | `/prediction-history/me` | 내 예측 이력 조회 |
+| DELETE | `/prediction-history/{history_id}` | 특정 예측 이력 삭제 |
+| DELETE | `/prediction-history/me/all` | 전체 예측 이력 삭제 |
+<br>
+
+**지하철 / 혼잡도 예측**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/stations` | 지하철역 목록 및 정보 조회 |
+| GET | `/stations/{station_id}/hourly` | 역별 시간대별 혼잡도 데이터 조회 |
+| POST | `/subway/predict` | 조건별 지하철 혼잡도 예측 |
+| GET | `/api/predict/stations` | 혼잡도 예측 대상 역 목록 조회 |
+| POST | `/api/predict` | 날짜 및 시간 조건 기반 혼잡도 예측 |
+<br>
+
+**관심역**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/favorites` | 관심역 목록 조회 |
+| POST | `/favorites` | 관심역 추가 |
+| DELETE | `/favorites/{favorite_id}` | 관심역 삭제 |
+<br>
+
+**건의사항**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| POST | `/suggestions` | 건의사항 등록 |
+| GET | `/suggestions/me` | 작성한 건의사항 목록 조회 |
+<br>
+
+**관리자**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/admin/stats/summary` | 시스템 대시보드 요약 통계 |
+| GET | `/admin/stats/predictions` | 예측 수행 통계 조회 |
+| GET | `/admin/stats/model-performance` | AI 모델 성능 지표(MAE/RMSE) 조회 |
+| GET | `/admin/stats/holdout-scatter` | 홀드아웃 검증 산점도 데이터 조회 |
+| GET | `/admin/stats/daily-turnover` | 일별 이용자 수 및 회전율 통계 |
+| GET | `/admin/stats/hourly-congestion` | 시간대별 평균 혼잡도 통계 |
+| GET | `/admin/stats/monthly-turnover` | 월별 이용자 수 및 회전율 통계 |
+| GET | `/admin/stats/station-issues` | 지하철역별 이슈 현황 조회 |
+| GET | `/admin/users` | 회원 목록 조회 |
+| PATCH | `/admin/users/{user_id}/role` | 회원 권한 변경 |
+| PATCH | `/admin/users/{user_id}/status` | 회원 계정 상태 변경 |
+| DELETE | `/admin/users/{user_id}` | 회원 강제 탈퇴/삭제 |
+| GET | `/admin/events` | 이벤트 목록 조회 |
+| POST | `/admin/events` | 이벤트 등록 |
+| DELETE | `/admin/events/{event_id}` | 이벤트 삭제 |
+| GET | `/admin/suggestions` | 전체 건의사항 목록 조회 |
+| PATCH | `/admin/suggestions/{suggestion_id}` | 건의사항 처리 상태 변경 |
+<br>
+
+**기본 페이지 라우트**
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/` | 메인페이지 |
+| GET | `/predict` | 혼잡도 예측 화면 |
+| GET | `/mypage` | 마이페이지 화면 |
+| GET | `/admin` | 관리자 대시보드 화면 |
+
+---
 
 ---
 
@@ -871,6 +930,20 @@ FastAPI의 자동 문서 기능을 이용하여 API를 관리하였다.
 ---
 
 # 👥 팀 회고
+
+---
+
+## 팀원별 실험 기록
+
+| 팀원       | 담당 모델 | 주요 내용 |
+|----------|-----------|-----------|
+| **서동명**  | 모델 비교 및 최종 튜닝 | LinearRegression, RandomForest, XGBoost, LightGBM 모델의 성능을 비교하고 추가적인 하이퍼파라미터 튜닝 및 성능 보정을 수행하여 최종 모델 선정에 기여 |
+| **김민지**  | LinearRegression | 선형 회귀 모델 구현 및 성능 분석, 규제 기반 파라미터 실험 |
+| **김지수**  | RandomForest | RandomForest 모델 구현 및 Optuna 기반 하이퍼파라미터 튜닝 |
+| **김태환**  | XGBoost | XGBoost 모델 구현 및 하이퍼파라미터 최적화 |
+| **전지웅**  | LightGBM | LightGBM 모델 구현 및 하이퍼파라미터 튜닝을 통해 최종 서비스 모델 개발 |
+
+---
 
 ## 잘한 점
 
