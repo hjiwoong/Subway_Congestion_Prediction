@@ -681,32 +681,17 @@ Joblib Artifact 저장 및 재로딩 검증
 
 따라서 README에 임의의 Before 값을 작성하지 않고, 추후 노트북에서 기본 파라미터 모델을 다시 실행해 아래 표를 채우는 방식으로 구성한다.
 
-| 모델 | 튜닝 전 RMSLE | Optuna Best CV RMSLE | 2024 Validation RMSLE |
-|:---|---:|---:|---:|
-| RandomForest | 추후 측정 | 0.174965 | 0.175047 |
-| LightGBM | 추후 측정 | 0.181654 | **0.170042** |
-| XGBoost | 추후 측정 | 노트북 결과 확인 필요 | 0.181533 |
+---
 
-```
-<!-- 추후 생성할 이미지 -->
-<img src="img/optuna_before_after.png" width="850">
-<img src="img/optuna_history.png" width="850">
-<img src="img/optuna_parameter_importance.png" width="850">
-```
+<img src="img/Optuna.png" width=500">
+
+---
 
 ---
 
 # 📈 2024 Validation 모델 비교
 
-| 모델 | RMSLE | RMSE | MAE | R² |
-|:---|---:|---:|---:|---:|
-| **LightGBM** | **0.170042** | 663.069942 | 383.702714 | 0.973663 |
-| Voting | 0.173188 | 648.648087 | 369.643461 | 0.974796 |
-| OOF Stacking | 0.173439 | 645.520778 | 362.747834 | 0.975038 |
-| RandomForest | 0.175047 | 644.455506 | 359.864923 | 0.975121 |
-| XGBoost | 0.181533 | 699.274289 | 410.108612 | 0.970708 |
-| Historical Mean Baseline | 0.319782 | 1,345.659549 | 748.861679 | 0.891527 |
-| LinearRegression | 0.496357 | 2,531.855702 | 1,463.080944 | 0.616003 |
+<img src="img/Validation.png" width=500">
 
 RMSLE를 주요 선정 지표로 사용했기 때문에 가장 낮은 RMSLE를 기록한 LightGBM을 최종 구조로 선택하였다.
 
@@ -800,12 +785,7 @@ LightGBM을 실제 FastAPI 서비스 모델로 선정한 이유는 다음과 같
 
 2024년 Validation에서 선정한 LightGBM을 2022~2024년 전체 데이터로 재학습한 뒤, 모델 선택에 사용하지 않은 2025년 데이터를 평가하였다.
 
-| 지표 | 결과 |
-|:---|---:|
-| RMSLE | **0.165954** |
-| RMSE | **712.129056** |
-| MAE | **413.757989** |
-| R² | **0.970381** |
+<img src="img/2025_Hold-out.png" width="850">
 
 ## 역별 Hold-out 결과
 
