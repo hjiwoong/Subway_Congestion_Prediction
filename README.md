@@ -683,7 +683,7 @@ Joblib Artifact 저장 및 재로딩 검증
 
 ---
 
-<img src="img/Optuna.png" width=500">
+<img src="img/Optuna.png" width="500">
 
 ---
 
@@ -691,7 +691,7 @@ Joblib Artifact 저장 및 재로딩 검증
 
 # 📈 2024 Validation 모델 비교
 
-<img src="img/Validation.png" width=500">
+<img src="img/Validation.png" width="850">
 
 RMSLE를 주요 선정 지표로 사용했기 때문에 가장 낮은 RMSLE를 기록한 LightGBM을 최종 구조로 선택하였다.
 
