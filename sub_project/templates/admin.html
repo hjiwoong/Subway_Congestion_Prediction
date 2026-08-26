@@ -1,0 +1,2553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>관리자 대시보드 - 지하철 혼잡도 예측</title>
+    <!-- FontAwesome 아이콘 CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+      const token = localStorage.getItem("access_token");
+      const role = localStorage.getItem("user_role");
+
+      if (!token) {
+        alert("로그인이 필요합니다.");
+        location.href = "/static/login.html";
+      } else if (role !== "admin") {
+        alert("관리자만 접근할 수 있습니다.");
+        location.href = "/";
+      }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+        }
+
+        :root {
+            --line2-green: #00A84D;
+            --line2-dark: #007A37;
+            --line2-light: #E6F6ED;
+            --bg-color: #F4F6F8;
+            --card-bg: #FFFFFF;
+            --text-primary: #191F28;
+            --text-secondary: #4E5968;
+            --border-color: #E5E8EB;
+            --danger: #FF5252;
+            --warning: #FFA000;
+            --info: #3182F6;
+        }
+
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        a { color: inherit; }
+
+        /* ------------------ 상단 헤더 & 네비게이션 ------------------ */
+        .top-navbar {
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 24px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .my-line2-icon {
+            font-size: 28px;
+            color: #00A84D !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            list-style: none;
+        }
+
+        .nav-item button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border: none;
+            background: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-item button:hover {
+            background-color: var(--line2-light);
+            color: var(--line2-dark);
+        }
+
+        .nav-item.active button {
+            background-color: var(--line2-green);
+            color: white;
+        }
+
+        .user-page-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background-color: #F2F4F6;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+        .user-page-btn:hover { background-color: #E5E8EB; }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background-color: #FFECEC;
+            color: var(--danger);
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+        .logout-btn:hover { background-color: #FFD9D9; }
+
+        .admin-name {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .hamburger-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 22px;
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        /* 모바일 메뉴가 열렸을 때 뒷배경을 흐리게 처리하는 오버레이 */
+        .nav-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(15, 23, 32, 0.35);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .nav-backdrop.open { display: block; opacity: 1; }
+
+        @media (max-width: 1100px) and (min-width: 821px) {
+            .nav-item button span { display: none; }
+            .nav-item button { padding: 10px 14px; font-size: 18px; }
+            .user-page-btn span, .admin-name { display: none; }
+        }
+
+        @media (max-width: 820px) {
+            .hamburger-btn { display: block; }
+            .nav-menu {
+                display: none;
+                flex-direction: column;
+                position: absolute;
+                top: 64px; left: 0; width: 100%;
+                background-color: var(--card-bg);
+                border-bottom: 1px solid var(--border-color);
+                padding: 12px 20px;
+                box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+                gap: 8px;
+                z-index: 1001;
+            }
+            .nav-menu.open { display: flex; }
+            .nav-item { width: 100%; }
+            .nav-item button { width: 100%; justify-content: flex-start; padding: 12px 16px; }
+            .nav-item button span { display: inline; }
+            .admin-name { display: none; }
+        }
+
+
+        .suggestion-status-select {
+            min-width: 96px;
+            height: 34px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0 28px 0 10px;
+            background: #fff;
+            font-weight: 700;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        .suggestion-status-select:focus { outline: 2px solid rgba(0,168,77,.18); border-color: var(--line2-green); }
+
+        /* ------------------ 메인 콘텐츠 레이아웃 ------------------ */
+        .main-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            width: 100%;
+            flex: 1;
+        }
+
+        .breadcrumb-bar {
+            font-size: 13px;
+            color: #8B95A1;
+            margin-bottom: 16px;
+        }
+        .breadcrumb-bar .current { color: var(--line2-green); font-weight: 700; }
+
+        .section-title {
+            font-size: 21px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title i { color: var(--line2-green); }
+
+        /* ------------------ 관리자 홈: 소제목 / 데이터 태그 / 순위 리스트 ------------------ */
+        .home-subtitle {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+        .home-subtitle i { color: var(--line2-green); }
+
+        .home-data-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .home-data-tags .badge-line2-v8 {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            appearance: none;
+            font-family: inherit;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .home-data-tags .badge-line2-v8:hover {
+            border-color: #00A84D;
+            background-color: #d7f0dc;
+        }
+
+        .data-tags-group + .data-tags-group {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px dashed var(--border-color);
+        }
+        .data-group-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        /* 화면이 좁아져도 3열(한 줄)은 그대로 유지하고, 중간~모바일 크기에서는 아이콘만 숨김 */
+        @media (max-width: 1100px) {
+            .kpi-card .icon-box { display: none; }
+        }
+
+
+        /* 카드 틀 스타일 (독립된 카드 분리) */
+        .ml-card {
+          background: #ffffff;
+          border: 1px solid #e3e8ee;
+          border-radius: 12px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+          padding: 20px;
+          margin-bottom: 20px;
+        }
+
+        .ml-card-title {
+          font-size: 16px;
+          font-weight: 700;
+          color: #2c3e50;
+          margin-bottom: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        /* 2호선 초록색 포인트 컬러 (#00A84D) */
+        .line2-green-text {
+        color: #00A84D !important;
+        }
+        .line2-green-bg {
+        background-color: #00A84D !important;
+        }
+
+        /* 게이지 트랙 및 지하철 아이콘 배치 */
+        .gauge-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        }
+
+        .gauge-track {
+        flex-grow: 1;
+        height: 24px;
+        background-color: #e9ecef;
+        border-radius: 12px;
+        overflow: hidden;
+        }
+
+        .gauge-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #2ecc71, #00A84D);
+        border-radius: 12px;
+        transition: width 1s ease-in-out;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 12px;
+        color: #ffffff;
+        font-weight: bold;
+        font-size: 13px;
+        }
+
+        /* 게이지 우측 2호선 지하철 아이콘 */
+        .train-icon-wrap {
+        font-size: 26px;
+        color: #00A84D;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        }
+
+        /* 커스텀 테이블 스타일 */
+        .custom-ml-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+        text-align: center;
+        }
+
+        .custom-ml-table th {
+        background-color: #f8f9fa;
+        color: #495057;
+        font-weight: 600;
+        padding: 10px 8px;
+        border: 1px solid #e9ecef;
+        }
+
+        .custom-ml-table td {
+        padding: 10px 8px;
+        border: 1px solid #e9ecef;
+        color: #212529;
+        }
+
+        .badge-line2-v8 {
+        background-color: #e8f5e9;
+        color: #00A84D;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid #c8e6c9;
+        }
+
+
+        /* ------------------ 통계 대시보드 2단 차트 그리드 ------------------ */
+        .stats-grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        @media (max-width: 900px) {
+            .stats-grid-2col { grid-template-columns: 1fr; }
+        }
+
+        .kpi-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-top: 4px solid var(--line2-green);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s ease;
+        }
+        .kpi-card:hover { transform: translateY(-2px); }
+
+        .kpi-card .label { font-size: 13px; color: #8B95A1; font-weight: 600; }
+        .kpi-card .value { font-size: 26px; font-weight: 800; margin-top: 6px; color: var(--text-primary); }
+        .kpi-card .icon-box {
+            width: 42px; height: 42px;
+            border-radius: 10px;
+            background-color: var(--line2-light);
+            color: var(--line2-green);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        /* 3열을 유지한 채 화면이 좁아지므로 카드 안 여백과 글자 크기를 함께 줄여 잘리지 않게 함 */
+        @media (max-width: 700px) {
+            .kpi-card { padding: 14px; }
+            .kpi-card .label { font-size: 11px; }
+            .kpi-card .value { font-size: 18px; margin-top: 4px; }
+        }
+        @media (max-width: 420px) {
+            .kpi-card { padding: 10px; }
+            .kpi-card .value { font-size: 15px; }
+        }
+
+        .content-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .content-card .card-title-row {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .content-card h3 { font-size: 16px; font-weight: 700; }
+
+        .chart-container { position: relative; height: 280px; width: 100%; max-width: 100%; overflow: hidden; }
+        .chart-container canvas { max-width: 100% !important; }
+        @media (max-width: 900px) {
+            .chart-container { height: 240px; }
+        }
+        @media (max-width: 480px) {
+            .chart-container { height: 200px; }
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* ------------------ 폼 요소 ------------------ */
+        .form-control, .form-select {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 13px;
+            width: 100%;
+            background-color: #fff;
+            color: var(--text-primary);
+        }
+        .form-control:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--line2-green);
+        }
+        .form-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: block;
+        }
+        .input-row { display: flex; gap: 8px; }
+        .input-row .form-control { flex: 1; }
+
+        /* 검색창 X(지우기) 버튼 */
+        .search-input-wrap { position: relative; flex: 1; display: flex; }
+        .search-input-wrap .form-control { flex: 1; padding-right: 34px; }
+        .search-clear-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            border: none;
+            background: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            border-radius: 50%;
+            padding: 0;
+        }
+        .search-clear-btn:hover { background-color: var(--border-color); color: var(--text-primary); }
+        .search-clear-btn.show { display: flex; }
+
+        /* ------------------ 버튼 ------------------ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+        .btn-primary { background-color: var(--line2-green); color: #fff; }
+        .btn-primary:hover { background-color: var(--line2-dark); }
+        .btn-secondary { background-color: #F2F4F6; color: var(--text-secondary); }
+        .btn-secondary:hover { background-color: #E5E8EB; }
+        .btn-outline { background: #fff; border: 1px solid var(--border-color); color: var(--text-secondary); }
+        .btn-outline:hover { background-color: #F2F4F6; }
+        .btn-outline-danger { background: #fff; border: 1px solid #FFC9C9; color: var(--danger); }
+        .btn-outline-danger:hover { background-color: #FFECEC; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* ------------------ 뱃지 ------------------ */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .badge-green { background-color: var(--line2-green); color: #fff; }
+        .badge-success { background-color: #E7F7EE; color: #1DA366; }
+        .badge-danger { background-color: #FFECEC; color: var(--danger); border: 1px solid #FFD6D6; }
+        .badge-info { background-color: var(--line2-green); color: #fff; }
+        .badge-warning { background-color: #FFF6DE; color: #B7791F; }
+        .badge-secondary { background-color: #F2F4F6; color: var(--text-secondary); }
+        .badge-light { background-color: #F8FAFC; color: var(--text-secondary); border: 1px solid var(--border-color); }
+
+        /* ------------------ 테이블 ------------------ */
+        .table-wrap { overflow-x: auto; }
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        table.data-table thead th {
+            background-color: #F8FAFC;
+            color: var(--text-secondary);
+            font-weight: 700;
+            text-align: left;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+        table.data-table.text-center thead th,
+        table.data-table.text-center tbody td { text-align: center; }
+        table.data-table tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+        table.data-table tbody tr:hover { background-color: #FAFBFC; }
+        table.data-table.dark-head thead th {
+            background-color: #191F28;
+            color: #fff;
+        }
+        .text-muted { color: #8B95A1; }
+        .fw-semibold { font-weight: 700; }
+        .small-text { font-size: 12px; }
+
+        /* ------------------ 스피너 ------------------ */
+        .spinner {
+            width: 32px; height: 32px;
+            border: 3px solid var(--line2-light);
+            border-top-color: var(--line2-green);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto;
+        }
+        .spinner-sm { width: 14px; height: 14px; border-width: 2px; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner-wrap { text-align: center; padding: 40px 0; }
+
+        /* ------------------ 진행바 ------------------ */
+        .progress {
+            background-color: #F2F4F6;
+            border-radius: 4px;
+            height: 8px;
+            min-width: 100px;
+            margin: 6px 0;
+            overflow: hidden;
+        }
+        .progress-bar { height: 100%; border-radius: 4px; transition: width 0.3s; }
+        .bar-success { background-color: #1DA366; }
+        .bar-warning { background-color: #FFA000; }
+        .bar-danger { background-color: var(--danger); }
+
+        /* ------------------ 알림 ------------------ */
+        .alert-box {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #F8FAFC;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+        .alert-error { background-color: #FFECEC; color: var(--danger); margin: 12px; }
+
+        /* ------------------ 페이지네이션 ------------------ */
+        .pagination-bar {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            list-style: none;
+            padding-top: 16px;
+        }
+        .pagination-bar button {
+            min-width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            color: var(--text-secondary);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .pagination-bar button.active { background-color: var(--line2-green); border-color: var(--line2-green); color: #fff; }
+        .pagination-bar button:hover:not(.active):not(:disabled) { background-color: #F2F4F6; }
+        .pagination-bar button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* ------------------ 모달 ------------------ */
+        .modal-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background-color: rgba(0,0,0,0.45);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background-color: #fff;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 480px;
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+        .modal-head h6 { font-size: 15px; font-weight: 800; }
+        .modal-close-btn {
+            border: none; background: none; font-size: 18px; color: #8B95A1; cursor: pointer;
+        }
+        .modal-body-pad {
+            padding: 20px;
+            display: grid;
+            gap: 14px;
+            overflow-y: auto;
+            min-width: 0;
+        }
+        .modal-foot {
+            padding: 14px 20px;
+            display: flex; justify-content: flex-end; gap: 8px;
+            border-top: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .d-none { display: none !important; }
+        .gap-2 { gap: 8px; }
+        .d-flex { display: flex; }
+        .align-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+    </style>
+</head>
+<body>
+    <!-- 상단 반응형 헤더 -->
+    <header class="top-navbar">
+        <div class="nav-container">
+            <!-- 로고: 클릭하면 통계 대시보드 탭으로 이동 -->
+            <a href="#" class="brand-logo" onclick="event.preventDefault(); showSection('home');">
+                <i class="bi bi-2-circle my-line2-icon"></i>
+                <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+                <span>관리자 대시보드</span>
+            </a>
+
+            <!-- 메뉴 영역 -->
+            <ul class="nav-menu" id="navMenu">
+                <li class="nav-item">
+                    <button id="statsNavBtn" onclick="showSection('stats', this)">
+                        <i class="fa-solid fa-chart-column"></i>
+                        <span>통계</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button onclick="showSection('users', this)">
+                        <i class="fa-solid fa-users"></i>
+                        <span>회원 관리</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button onclick="showSection('reservations', this)">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        <span>이벤트 관리</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button onclick="showSection('monitoring', this)">
+                        <i class="fa-solid fa-comment-dots"></i>
+                        <span>회원 건의사항</span>
+                    </button>
+                </li>
+            </ul>
+
+            <!-- 오른쪽 버튼 & 햄버거 -->
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span class="admin-name" id="adminNameDisplay"></span>
+                <a href="/" class="user-page-btn" title="사용자 페이지로 돌아가기">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>사용자 화면</span>
+                </a>
+                <button class="logout-btn" id="logoutBtn">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>로그아웃</span>
+                </button>
+                <button class="hamburger-btn" id="hamburgerBtn" aria-label="메뉴 열기">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 모바일 햄버거 메뉴가 열렸을 때 뒷배경을 흐리게 하는 오버레이 -->
+    <div class="nav-backdrop" id="navBackdrop"></div>
+
+    <!-- 메인 대시보드 콘텐츠 -->
+    <main class="main-content">
+
+        <!-- 현재 위치 -->
+        <div class="breadcrumb-bar">
+            <a href="#" onclick="event.preventDefault(); showSection('home');" style="text-decoration:none;color:#8B95A1;">Home</a>
+            &nbsp;/&nbsp;<span class="current" id="breadcrumbCurrent">관리자 홈</span>
+        </div>
+
+        <!-- 섹션 0: 관리자 홈(기본 표시) -->
+        <section id="homeSection" class="tab-content active">
+            <h2 class="section-title"><i class="fa-solid fa-house"></i> 관리자 홈</h2>
+
+
+
+            <!-- ======================================================== -->
+            <!-- 서비스 현황 -->
+            <!-- ======================================================== -->
+            <h3 class="home-subtitle" style="margin-top:32px;"><i class="fa-solid fa-server"></i> 서비스 현황</h3>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">예측 가능 역 수</span>
+                        <div class="value" id="homeAvailableStations">10개</div>
+                    </div>
+                    <div class="icon-box"><i class="bi bi-train-front-fill"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">활용 모델</span>
+                        <div class="value" id="homeModelName">-</div>
+                    </div>
+                    <div class="icon-box"><i class="bi bi-cpu"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">모델 정확도 (R²)</span>
+                        <div class="value" id="homeModelAccuracy">-</div>
+                    </div>
+                    <div class="icon-box"><i class="bi bi-speedometer2"></i></div>
+                </div>
+            </div>
+
+            <!-- 예측에 활용되는 데이터 -->
+            <div class="content-card">
+                <h3 style="margin-bottom:4px;">예측에 활용되는 데이터</h3>
+                <p class="text-muted small-text" style="margin-bottom:16px;">혼잡도 예측 서비스에 사용되는 데이터 테이블입니다. 각 항목을 누르면 사용 컬럼을 볼 수 있습니다.</p>
+
+                <div class="data-tags-group">
+                    <span class="data-group-label">기본 데이터</span>
+                    <div class="home-data-tags">
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_station')"><i class="fa-solid fa-train-subway"></i> subway_station</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_hourly')"><i class="fa-solid fa-train-subway"></i> subway_hourly</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('holidays')"><i class="fa-solid fa-calendar-days"></i> holidays</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('weather_processed')"><i class="fa-solid fa-cloud-sun-rain"></i> weather_processed</button>
+                    </div>
+                </div>
+
+                <div class="data-tags-group">
+                    <span class="data-group-label">역 주변 데이터</span>
+                    <div class="home-data-tags">
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('event')"><i class="fa-solid fa-calendar-days"></i> event</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_population_processed')"><i class="fa-solid fa-people-group"></i> subway_population_processed</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_school_processed')"><i class="fa-solid fa-school"></i> subway_school_processed</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('subway_store_processed')"><i class="fa-solid fa-store"></i> subway_store_processed</button>
+                    </div>
+                </div>
+
+                <div class="data-tags-group">
+                    <span class="data-group-label">서비스 데이터</span>
+                    <div class="home-data-tags">
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('user')"><i class="fa-solid fa-user"></i> user</button>
+                        <button type="button" class="badge-line2-v8" onclick="openTableColumnsModal('suggestion')"><i class="fa-solid fa-comment-dots"></i> suggestion</button>
+                    </div>
+                </div>
+            </div>
+            <!-- ======================================================== -->
+            <!-- 예측 통계 -->
+            <!-- ======================================================== -->
+            <h3 class="home-subtitle"><i class="fa-solid fa-chart-line"></i> 예측 통계</h3>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">총 예측 실행 건수</span>
+                        <div class="value" id="homeTotalPredictions">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-chart-line"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">가장 많이 예측한 역</span>
+                        <div class="value" id="homeTopStation">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-location-dot"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">가장 많이 예측한 시간대</span>
+                        <div class="value" id="homeTopHour">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-clock"></i></div>
+                </div>
+            </div>
+
+            <!-- Hold-out 실제값 vs 예측값 (v10 학습 산점도) -->
+            <div class="content-card">
+                <h3 style="margin-bottom:4px;">Hold-out 실제값 vs 예측값</h3>
+                <p class="text-muted small-text" style="margin-bottom:16px;" id="homeHoldoutPeriod">모델 정보 조회 중...</p>
+                <div class="spinner-wrap" id="homeHoldoutSpinner">
+                    <div class="spinner"></div>
+                </div>
+                <div class="chart-container d-none" id="homeHoldoutChartWrap" style="height:420px;">
+                    <canvas id="homeHoldoutChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 섹션 1: 통계 대시보드 -->
+        <section id="statsSection" class="tab-content">
+            <h2 class="section-title"><i class="fa-solid fa-chart-column"></i> 통계 대시보드</h2>
+
+            <!-- 통계 카드 3개 -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">총 회원</span>
+                        <div class="value" id="totalUsers">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-users"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">이번주 이벤트</span>
+                        <div class="value" id="todayReservations">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-clipboard-list"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <span class="label">건의사항</span>
+                        <div class="value" id="activeReservations">-</div>
+                    </div>
+                    <div class="icon-box"><i class="fa-solid fa-comment-dots"></i></div>
+                </div>
+            </div>
+
+                <div class="ml-card">
+                  <div class="ml-card-title">
+                    <span><i class="bi bi-speedometer2 line2-green-text me-2"></i> 모델 예측 정확도 (Accuracy / R²)</span>
+                    <span class="line2-green-text fs-4 fw-bold" id="accuracyPercentage">0%</span>
+                  </div>
+
+                  <div class="gauge-wrapper">
+                    <div class="gauge-track">
+                      <div id="accuracyProgressBar" class="gauge-fill" style="width: 0%;">
+                        0%
+                      </div>
+                    </div>
+                    <!-- 2호선 초록색 지하철 아이콘 -->
+                    <div class="train-icon-wrap" title="2호선 예측 모델">
+                      <i class="bi bi-train-front-fill"></i>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ======================================================== -->
+                <!-- 카드 2: 모델 정보 및 성능 지표 표 (독립 카드) -->
+                <!-- ======================================================== -->
+                <div class="ml-card">
+                  <div class="ml-card-title">
+                    <span><i class="bi bi-cpu line2-green-text me-2"></i> 현재 사용 모델 정보 &amp; 평가 지표</span>
+                    <span class="badge-line2-v8" id="modelVerBadge">Version: v8</span>
+                  </div>
+
+                  <!-- 모델 선택 드롭다운: 후보 모델별 성능을 비교해 볼 수 있습니다 -->
+                  <div class="d-flex align-center gap-2" style="margin-bottom:12px;">
+                    <label class="form-label" style="margin-bottom:0;white-space:nowrap;">비교할 모델</label>
+                    <select class="form-select" id="modelSelect" style="max-width:260px;">
+                        <option value="">불러오는 중...</option>
+                    </select>
+                    <span class="text-muted small-text" id="modelMetricsSourceLabel"></span>
+                  </div>
+
+                  <!-- 1. 모델 기본 정보 표 -->
+                  <table class="custom-ml-table mb-3">
+                    <thead>
+                      <tr>
+                        <th style="width: 25%;">현재 사용 모델</th>
+                        <th style="width: 15%;">Version</th>
+                        <th style="width: 30%;">Train 데이터</th>
+                        <th style="width: 30%;">Test 데이터</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td id="modelName" class="fw-bold">RandomForest</td>
+                        <td id="modelVersion">v8</td>
+                        <td id="modelTrain">2022~2024</td>
+                        <td id="modelTest">2025 Hold-out</td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <!-- 2. 성능 평가 지표 표 -->
+                  <table class="custom-ml-table">
+                    <thead>
+                      <tr>
+                        <th style="width: 25%;">RMSLE</th>
+                        <th style="width: 25%;">RMSE</th>
+                        <th style="width: 25%;">MAE</th>
+                        <th style="width: 25%;">R² (결정계수)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td id="valRMSLE">-</td>
+                        <td id="valRMSE">-</td>
+                        <td id="valMAE">-</td>
+                        <td id="valR2" class="fw-bold line2-green-text">-</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+            <!-- 정류장별(10개 역) 이벤트·건의사항 현황 : 문제 있는 역을 한 번에 확인 -->
+            <div class="content-card" style="padding:0;">
+                <div style="padding:16px 20px;font-weight:800;font-size:15px;border-bottom:1px solid var(--border-color);">
+                    <i class="fa-solid fa-triangle-exclamation" style="color:var(--warning);margin-right:6px;"></i>등록된 정류장 현황
+                </div>
+                <div class="spinner-wrap" id="stationIssueSpinner">
+                    <div class="spinner"></div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table text-center">
+                        <thead>
+                        <tr>
+                            <th style="text-align:left;padding-left:20px;">정류장</th>
+                            <th>등록 이벤트</th>
+                            <th>건의사항</th>
+                            <th>미처리 건의</th>
+                            <th>상태</th>
+                        </tr>
+                        </thead>
+                        <tbody id="stationIssueBody">
+                        <!-- JS로 동적 렌더링 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="stats-grid-2col">
+                <!-- 요일별 Bar Chart -->
+                <div class="content-card">
+                    <h3 style="margin-bottom:4px;">요일별 평균 이용률</h3>
+                    <p class="text-muted small-text" style="margin-bottom:16px;" id="dailyPeriod">기준 기간 조회 중...</p>
+                    <div class="spinner-wrap" id="dailySpinner">
+                        <div class="spinner"></div>
+                    </div>
+                    <div class="chart-container d-none" id="dailyChartWrap">
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                    <div style="margin-top:8px;text-align:center;" id="dailyLegend"></div>
+                </div>
+                <!-- 시간대별 Bar Chart -->
+                <div class="content-card">
+                    <h3 style="margin-bottom:4px;">시간대별 평균 혼잡도</h3>
+                    <p class="text-muted small-text" style="margin-bottom:16px;" id="hourlyPeriod">기준 기간 조회 중...</p>
+                    <div class="spinner-wrap" id="hourlySpinner">
+                        <div class="spinner"></div>
+                    </div>
+                    <div class="chart-container d-none" id="hourlyChartWrap">
+                        <canvas id="hourlyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 월별 평균 회전율(이용률) -->
+            <div class="content-card">
+                <h3 style="margin-bottom:4px;">월별 평균 이용률</h3>
+                <p class="text-muted small-text" style="margin-bottom:16px;" id="monthlyPeriod">기준 기간 조회 중...</p>
+                <div class="spinner-wrap" id="monthlySpinner">
+                    <div class="spinner"></div>
+                </div>
+                <div class="chart-container d-none" id="monthlyChartWrap">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+
+
+        </section>
+
+        <!-- 섹션 2: 회원 관리(기본 숨김) -->
+        <section id="usersSection" class="tab-content">
+            <h2 class="section-title"><i class="fa-solid fa-users"></i> 회원 관리</h2>
+            <div class="content-card">
+                <div class="card-title-row">
+                    <span style="font-weight:800;font-size:15px;">전체 회원</span>
+                    <span class="badge badge-green" id="userTotalBadge">-</span>
+                </div>
+
+                <!-- 회원 검색 -->
+                <div class="input-row" style="max-width:360px;margin-bottom:16px;">
+                    <div class="search-input-wrap">
+                        <input type="text" class="form-control" placeholder="이메일 또는 이름 검색" id="userSearchInput">
+                        <button class="search-clear-btn" type="button" id="userSearchClearBtn" aria-label="검색어 지우기">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <button class="btn btn-outline" type="button" id="userSearchBtn">검색</button>
+                </div>
+
+                <!-- Spinner -->
+                <div class="spinner-wrap d-none" id="userSpinner">
+                    <div class="spinner"></div>
+                </div>
+
+                <!-- 회원 목록 -->
+                <div class="table-wrap d-none" id="userTableWrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>이름</th>
+                            <th>가입일</th>
+                            <th>최근 로그인</th>
+                            <th>권한</th>
+                            <th>상태</th>
+                            <th>관리 기능</th>
+                        </tr>
+                        </thead>
+                        <tbody id="userTableBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- 검색 결과 없음 -->
+                <div class="alert-box d-none" id="userEmpty">검색 결과가 없습니다</div>
+
+                <!-- Pagination -->
+                <ul class="pagination-bar" id="userPagination"></ul>
+            </div>
+        </section>
+
+        <!-- 섹션 3: 이벤트 관리 -->
+        <section id="reservationsSection" class="tab-content">
+            <div class="d-flex justify-between align-center" style="margin-bottom:20px;">
+                <h2 class="section-title" style="margin-bottom:0;"><i class="fa-solid fa-calendar-days"></i> 이벤트 관리</h2>
+                <button class="btn btn-primary btn-sm" onclick="openEventModal()">
+                    <i class="fa-solid fa-plus"></i>신규 이벤트 추가
+                </button>
+            </div>
+
+            <div class="content-card">
+                <div class="card-title-row">
+                    <span style="font-weight:800;font-size:15px;">이벤트 목록</span>
+                    <span class="badge badge-info" id="eventTotalBadge">총 0개</span>
+                </div>
+
+                <!-- 이벤트 검색 -->
+                <div class="input-row" style="max-width:360px;margin-bottom:16px;">
+                    <div class="search-input-wrap">
+                        <input type="text" class="form-control" placeholder="제목, 정류장 또는 구분 검색" id="eventSearchInput">
+                        <button class="search-clear-btn" type="button" id="eventSearchClearBtn" aria-label="검색어 지우기">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <button class="btn btn-outline" type="button" id="eventSearchBtn">검색</button>
+                </div>
+
+                <!-- 로딩 스피너 -->
+                <div class="spinner-wrap d-none" id="eventSpinner">
+                    <div class="spinner"></div>
+                </div>
+
+                <!-- 데이터가 없을 때 -->
+                <div class="alert-box d-none" id="eventEmpty">등록된 이벤트가 없습니다.</div>
+
+                <!-- 이벤트 목록 -->
+                <div class="table-wrap d-none" id="eventTableWrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>제목</th>
+                            <th>정류장</th>
+                            <th>구분</th>
+                            <th>기간</th>
+                            <th>관리</th>
+                        </tr>
+                        </thead>
+                        <tbody id="eventTableBody">
+                            <!-- loadEvents 실행 시 innerHTML로 채워짐 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <ul class="pagination-bar" id="eventPagination"></ul>
+            </div>
+        </section>
+
+        <!-- 섹션 4: 회원 건의사항 -->
+        <section id="monitoringSection" class="tab-content">
+            <div class="d-flex justify-between align-center" style="margin-bottom:16px;">
+                <h2 class="section-title" style="margin-bottom:0;"><i class="fa-solid fa-comment-dots"></i> 회원 건의사항</h2>
+                <div class="d-flex align-center gap-2">
+                    <span class="text-muted small-text" id="lastUpdatedTime">마지막 갱신: -</span>
+                    <button class="btn btn-outline btn-sm" id="btnRefreshMonitoring">
+                        <i class="fa-solid fa-arrows-rotate"></i>새로고침
+                    </button>
+                </div>
+            </div>
+
+            <div class="content-card" style="padding:0;">
+                <div style="padding:16px 20px;font-weight:800;font-size:15px;border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
+                    <span>회원 건의사항 목록</span>
+                    <span class="badge badge-info" id="suggestionTotalBadge">총 0건</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table text-center">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th style="text-align:left;padding-left:24px;">회원명</th>
+                            <th>건의 역</th>
+                            <th>건의 시간</th>
+                            <th style="text-align:left;">건의 내용</th>
+                            <th>상태</th>
+                        </tr>
+                        </thead>
+                        <tbody id="monitoringTableBody">
+                        <!-- JS로 동적 렌더링 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <ul class="pagination-bar" id="suggestionPagination"></ul>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 이벤트 신규 등록 모달 -->
+    <div class="modal-overlay" id="addEventModal">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h6>신규 이벤트 등록</h6>
+                <button type="button" class="modal-close-btn" onclick="closeEventModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body-pad">
+                <form id="addEventForm">
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">이벤트/행사명</label>
+                        <input type="text" class="form-control" id="eventTitle" placeholder="예: 잠실주경기장 콘서트" required>
+                    </div>
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">인근 2호선 역</label>
+                        <select class="form-select" id="eventStation" required>
+                            <option value="" selected disabled hidden>-인근 역-</option>
+                            <option value="잠실역">잠실역</option>
+                            <option value="홍대입구역">홍대입구역</option>
+                            <option value="강남역">강남역</option>
+                            <option value="구로디지털단지역">구로디지털단지역</option>
+                            <option value="신림역">신림역</option>
+                            <option value="삼성역">삼성역</option>
+                            <option value="성수역">성수역</option>
+                            <option value="선릉역">선릉역</option>
+                            <option value="을지로입구역">을지로입구역</option>
+                            <option value="신도림역">신도림역</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">시작 일시</label>
+                        <div class="d-flex gap-2">
+                            <input type="date" class="form-control" id="eventStartDate" style="flex:1 1 55%;min-width:0;max-width:60%;" required>
+                            <input type="time" class="form-control" id="eventStartTime" value="00:00" style="flex:0 0 130px;min-width:130px;" required>
+                        </div>
+                    </div>
+                    <div style="margin-bottom:14px;">
+                        <label class="form-label">종료 일시</label>
+                        <div class="d-flex gap-2">
+                            <input type="date" class="form-control" id="eventEndDate" style="flex:1 1 55%;min-width:0;max-width:60%;" required>
+                            <input type="time" class="form-control" id="eventEndTime" value="23:59" style="flex:0 0 130px;min-width:130px;" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label">이벤트 구분</label>
+                        <select class="form-select" id="eventType" required>
+                            <option value="" selected disabled hidden>-이벤트 구분-</option>
+                            <option value="공연/행사">공연/콘서트</option>
+                            <option value="시위/집회">시위/집회</option>
+                            <option value="공사/통제">역사 공사/통제</option>
+                            <option value="기타">기타 행사</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeEventModal()">취소</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveEvent()">저장하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 예측에 활용되는 데이터 - 테이블별 컬럼 안내 모달 -->
+    <div class="modal-overlay" id="tableColumnsModal">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h6 id="tableColumnsModalTitle">테이블 컬럼 정보</h6>
+                <button type="button" class="modal-close-btn" onclick="closeTableColumnsModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body-pad">
+                <p class="text-muted small-text" id="tableColumnsModalDesc" style="margin:-6px 0 0;"></p>
+                <table class="custom-ml-table">
+                    <thead>
+                        <tr>
+                            <th>컬럼명</th>
+                            <th>타입</th>
+                            <th>설명</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableColumnsModalBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+<!-- 공통 API 유틸리티 로드 -->
+<script src="/static/js/api.js"></script>
+<script>
+
+    // ==========================================
+    // -1. API 유틸리티 보강 (api.js에 없을 경우 대비한 기본 구현)
+    // ==========================================
+    async function apiRequestFallback(method, url, body) {
+        const opts = { method, headers: { "Content-Type": "application/json" }, credentials: "include" };
+        if (body !== undefined) opts.body = JSON.stringify(body);
+        const res = await fetch(url, opts);
+        if (!res.ok) {
+            let msg = `요청 실패 (${res.status})`;
+            try {
+                const errData = await res.json();
+                if (errData && errData.message) msg = errData.message;
+            } catch (_) {}
+            throw new Error(msg);
+        }
+        if (res.status === 204) return null;
+        return res.json();
+    }
+    if (typeof window.apiPost !== "function") {
+        window.apiPost = (url, body) => apiRequestFallback("POST", url, body);
+    }
+    if (typeof window.apiPatch !== "function") {
+        window.apiPatch = (url, body) => apiRequestFallback("PATCH", url, body);
+    }
+    if (typeof window.apiDelete !== "function") {
+        window.apiDelete = (url) => apiRequestFallback("DELETE", url);
+    }
+
+    // ==========================================
+    // 0. 네비게이션 (햄버거 메뉴 블러 배경 + 모달 토글)
+    // ==========================================
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const navMenu = document.getElementById('navMenu');
+    const navBackdrop = document.getElementById('navBackdrop');
+
+    function openMobileMenu() {
+        navMenu.classList.add('open');
+        navBackdrop.classList.add('open');
+    }
+    function closeMobileMenu() {
+        navMenu.classList.remove('open');
+        navBackdrop.classList.remove('open');
+    }
+    hamburgerBtn.addEventListener('click', () => {
+        if (navMenu.classList.contains('open')) closeMobileMenu();
+        else openMobileMenu();
+    });
+    navBackdrop.addEventListener('click', closeMobileMenu);
+
+    function openEventModal() {
+        document.getElementById('addEventModal').classList.add('open');
+    }
+    function closeEventModal() {
+        document.getElementById('addEventModal').classList.remove('open');
+        document.getElementById('addEventForm').reset();
+    }
+
+    // ==========================================
+    // 예측에 활용되는 데이터: 테이블별 컬럼 안내 모달
+    // (models.py의 SQLAlchemy 모델 정의를 그대로 옮겨온 값)
+    // ==========================================
+    const TABLE_COLUMN_INFO = {
+        event: {
+            label: "event",
+            description: "역 주변 이벤트/공사/통제 정보",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "이벤트 고유 ID" },
+                { name: "station_id", type: "Integer (FK)", desc: "연관된 지하철역 ID" },
+                { name: "event_name", type: "String(255)", desc: "이벤트/행사명" },
+                { name: "district", type: "String(30), nullable", desc: "이벤트 구분(공연/시위/공사 등)" },
+                { name: "start_date", type: "DateTime", desc: "시작 일시" },
+                { name: "end_date", type: "DateTime, nullable", desc: "종료 일시" },
+                { name: "event_count", type: "Integer, default 1", desc: "이벤트 발생 횟수" },
+            ],
+        },
+        holidays: {
+            label: "holidays",
+            description: "공휴일 정보",
+            columns: [
+                { name: "holiday_date", type: "Date (PK)", desc: "공휴일 날짜" },
+                { name: "holiday_name", type: "String(50)", desc: "공휴일명" },
+            ],
+        },
+        subway_hourly: {
+            label: "subway_hourly",
+            description: "역별·시간대별 실측 승하차 인원(예측 타깃)",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "station_id", type: "Integer (FK)", desc: "지하철역 ID" },
+                { name: "use_date", type: "Date", desc: "이용 일자" },
+                { name: "hour", type: "Integer", desc: "시간대(0~23시)" },
+                { name: "passenger_count", type: "Integer", desc: "승하차 인원 수" },
+            ],
+        },
+        subway_population_processed: {
+            label: "subway_population_processed",
+            description: "역 주변 분기별 유동인구 통계",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "year / quarter", type: "Integer", desc: "기준 연도 / 분기" },
+                { name: "station_id", type: "Integer (FK)", desc: "지하철역 ID" },
+                { name: "total_population", type: "Integer", desc: "전체 유동인구" },
+                { name: "male_population / female_population", type: "Integer", desc: "성별 유동인구" },
+                { name: "age_10 ~ age_60_above", type: "Integer", desc: "연령대별 유동인구(10대~60대 이상)" },
+                { name: "population_00_06 ~ population_21_24", type: "Integer", desc: "시간대 구간별 유동인구" },
+                { name: "mon_population ~ sun_population", type: "Integer", desc: "요일별 유동인구" },
+            ],
+        },
+        subway_school_processed: {
+            label: "subway_school_processed",
+            description: "역 주변 학교 수 통계",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "station_id", type: "Integer (FK), unique", desc: "지하철역 ID(역당 1행)" },
+                { name: "elementary_count", type: "Integer, default 0", desc: "초등학교 수" },
+                { name: "middle_count", type: "Integer, default 0", desc: "중학교 수" },
+                { name: "high_count", type: "Integer, default 0", desc: "고등학교 수" },
+                { name: "university_count", type: "Integer, default 0", desc: "대학교 수" },
+                { name: "total_school_count", type: "Integer, default 0", desc: "전체 학교 수" },
+            ],
+        },
+        subway_station: {
+            label: "subway_station",
+            description: "지하철역 기본 정보",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "station_name", type: "String(60)", desc: "역 이름" },
+                { name: "line", type: "String(30)", desc: "호선" },
+                { name: "lat / lng", type: "Numeric(10,7)", desc: "위도 / 경도" },
+                { name: "created_at", type: "DateTime", desc: "등록 일시" },
+            ],
+        },
+        subway_store_processed: {
+            label: "subway_store_processed",
+            description: "역 주변 분기별 상권 매출 통계",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "year / quarter", type: "Integer", desc: "기준 연도 / 분기" },
+                { name: "station_id", type: "Integer (FK)", desc: "지하철역 ID" },
+                { name: "service_name", type: "String(50)", desc: "업종명" },
+                { name: "mon_sales ~ sun_sales", type: "Integer", desc: "요일별 매출" },
+                { name: "sales_00_06 ~ sales_21_24", type: "Integer", desc: "시간대 구간별 매출" },
+                { name: "weekday_sales / weekend_sales", type: "Integer", desc: "평일/주말 매출 합계" },
+            ],
+        },
+        suggestion: {
+            label: "suggestion",
+            description: "회원 건의사항",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "user_id", type: "Integer (FK)", desc: "작성한 회원 ID" },
+                { name: "station_id", type: "Integer (FK)", desc: "관련 지하철역 ID" },
+                { name: "content", type: "String(1000)", desc: "건의 내용" },
+                { name: "status", type: "String(20), default 처리중", desc: "처리 상태(처리중/처리완료)" },
+                { name: "created_at", type: "DateTime", desc: "작성 일시" },
+            ],
+        },
+        user: {
+            label: "user",
+            description: "회원 정보",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "email", type: "String(255), unique", desc: "이메일(로그인 ID)" },
+                { name: "hashed_password", type: "String(255)", desc: "암호화된 비밀번호" },
+                { name: "name", type: "String(50)", desc: "이름" },
+                { name: "role", type: "String(10), default user", desc: "권한(user/admin)" },
+                { name: "is_active", type: "Boolean, default true", desc: "계정 활성화 여부" },
+                { name: "last_login_at", type: "DateTime, nullable", desc: "마지막 로그인 일시" },
+                { name: "created_at", type: "DateTime", desc: "가입 일시" },
+            ],
+        },
+        weather_processed: {
+            label: "weather_processed",
+            description: "일자별 기상 정보",
+            columns: [
+                { name: "id", type: "Integer (PK)", desc: "고유 ID" },
+                { name: "date", type: "Date, unique", desc: "기준 일자" },
+                { name: "temp", type: "Numeric(5,2), nullable", desc: "기온" },
+                { name: "rainfall", type: "Numeric(7,2), nullable", desc: "강수량" },
+                { name: "wind_speed", type: "Numeric(5,2), nullable", desc: "풍속" },
+                { name: "humid", type: "Numeric(5,2), nullable", desc: "습도" },
+                { name: "snowfall", type: "Numeric(7,2), nullable", desc: "적설량" },
+                { name: "year / month / day", type: "Integer", desc: "연 / 월 / 일" },
+                { name: "quarter", type: "Integer", desc: "분기" },
+            ],
+        },
+    };
+
+    function openTableColumnsModal(tableKey) {
+        const info = TABLE_COLUMN_INFO[tableKey];
+        if (!info) return;
+
+        document.getElementById("tableColumnsModalTitle").textContent = info.label;
+        document.getElementById("tableColumnsModalDesc").textContent = info.description || "";
+
+        const body = document.getElementById("tableColumnsModalBody");
+        body.innerHTML = info.columns.map(col => `
+            <tr>
+                <td><code>${col.name}</code></td>
+                <td>${col.type}</td>
+                <td>${col.desc}</td>
+            </tr>
+        `).join("");
+
+        document.getElementById("tableColumnsModal").classList.add("open");
+    }
+
+    function closeTableColumnsModal() {
+        document.getElementById("tableColumnsModal").classList.remove("open");
+    }
+
+    // 모달 뒷 배경(오버레이) 클릭 시 창 닫기 - 모달 내부 클릭은 무시
+    document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+        overlay.addEventListener("click", (e) => {
+            if (e.target !== overlay) return;
+            if (overlay.id === "addEventModal") closeEventModal();
+            else if (overlay.id === "tableColumnsModal") closeTableColumnsModal();
+            else overlay.classList.remove("open");
+        });
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        // 로그아웃 처리: 기존 프로젝트에 공용 logout() 함수가 있다면 그것을 우선 사용
+        if (typeof logout === 'function') {
+            logout();
+            return;
+        }
+
+        // 공용 함수가 없을 경우를 대비한 기본 로그아웃 처리
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user_role');
+        localStorage.removeItem('user_id');
+        localStorage.removeItem('user_name');
+
+        // 비로그인 상태로 사용자 화면(메인)으로 이동
+        location.href = '/';
+    });
+
+    const USER_PAGE_SIZE = 15;
+    const RESERVATION_PAGE_SIZE = 15;
+    let userSearchKeyword = "";
+    let eventSearchKeyword = "";
+    let currentUserPage = 1;
+    let currentReservationPage = 1;
+
+    // 검색창 X(지우기) 버튼 공통 처리
+    // - 입력값이 있을 때만 X 버튼을 보여주고, 클릭하면 입력값을 비운 뒤 onClear 콜백(재검색 등)을 실행
+    function setupSearchClear(inputId, clearBtnId, onClear) {
+        const input = document.getElementById(inputId);
+        const clearBtn = document.getElementById(clearBtnId);
+        if (!input || !clearBtn) return;
+
+        const toggleClearBtn = () => {
+            clearBtn.classList.toggle("show", input.value.length > 0);
+        };
+
+        toggleClearBtn();
+        input.addEventListener("input", toggleClearBtn);
+
+        clearBtn.addEventListener("click", () => {
+            input.value = "";
+            toggleClearBtn();
+            input.focus();
+            if (typeof onClear === "function") onClear();
+        });
+    }
+
+    // 회원 검색 입력 연동
+    document.getElementById("userSearchBtn").addEventListener("click", () => {
+        userSearchKeyword = document.getElementById("userSearchInput").value.trim();
+        loadUsers(1, userSearchKeyword);
+    });
+    document.getElementById("userSearchInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("userSearchBtn").click();
+    });
+    setupSearchClear("userSearchInput", "userSearchClearBtn", () => {
+        userSearchKeyword = "";
+        loadUsers(1, userSearchKeyword);
+    });
+
+    // 이벤트 검색 입력 연동
+    const searchBtn = document.getElementById("reservationSearchBtn") || document.getElementById("eventSearchBtn");
+    const searchInput = document.getElementById("reservationSearchInput") || document.getElementById("eventSearchInput");
+
+    if (searchBtn && searchInput) {
+        searchBtn.addEventListener("click", () => {
+            eventSearchKeyword = searchInput.value.trim();
+            loadEvents(1, eventSearchKeyword);
+        });
+
+        searchInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") searchBtn.click();
+        });
+    }
+
+    setupSearchClear("eventSearchInput", "eventSearchClearBtn", () => {
+        eventSearchKeyword = "";
+        loadEvents(1, eventSearchKeyword);
+    });
+
+    async function apiGet(url) {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP 에러! 상태: ${response.status}`);
+        }
+
+        return await response.json();
+    }
+
+
+    function renderPagination(containerId, totalItems, currentPage, pageSize, onPageChange) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const totalPages = Math.ceil(totalItems / pageSize);
+    if (totalPages <= 1) {
+        container.innerHTML = "";
+        return;
+    }
+    // 주의: 컨테이너 자체가 이미 <ul class="pagination-bar">(display:flex)이므로
+    // 그 안에 또 <ul>을 중첩하면 안 됩니다. 중첩된 <ul>은 잘못된 마크업이라
+    // 브라우저가 이를 보정하면서 페이지 번호가 하단에 세로로 쌓이는 문제가 있었습니다.
+    // <li> 버튼들을 컨테이너의 직계 자식으로 두어 가로로 한 줄에 배치되도록 수정합니다.
+
+    // 페이지 번호가 너무 많아지지 않도록 10개 단위로 묶어서 보여줍니다.
+    // 예: 1~10페이지 그룹, 11~20페이지 그룹 ...
+    // "이전"/"다음" 버튼은 그룹 단위(10페이지씩)로 이동합니다.
+    const PAGE_WINDOW_SIZE = 10;
+    const groupIndex = Math.floor((currentPage - 1) / PAGE_WINDOW_SIZE);
+    const startPage = groupIndex * PAGE_WINDOW_SIZE + 1;
+    const endPage = Math.min(startPage + PAGE_WINDOW_SIZE - 1, totalPages);
+
+    let html = "";
+    // 이전 그룹 버튼 (현재 그룹의 시작 페이지 바로 앞으로 이동)
+    html += `
+        <li class="page-item">
+            <button type="button" ${startPage === 1 ? "disabled" : ""} onclick="(${onPageChange})(${startPage - 1})">이전</button>
+        </li>
+    `;
+    // 페이지 번호 버튼 (현재 그룹에 해당하는 페이지만 표시)
+    for (let i = startPage; i <= endPage; i++) {
+        html += `
+            <li class="page-item">
+                <button type="button" class="${i === currentPage ? "active" : ""}" onclick="(${onPageChange})(${i})">${i}</button>
+            </li>
+        `;
+    }
+    // 다음 그룹 버튼 (현재 그룹의 마지막 페이지 바로 다음으로 이동)
+    html += `
+        <li class="page-item">
+            <button type="button" ${endPage === totalPages ? "disabled" : ""} onclick="(${onPageChange})(${endPage + 1})">다음</button>
+        </li>
+    `;
+    container.innerHTML = html;
+    }
+    function fmtDate(dateString) {
+    if (!dateString) return "-";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
+    }
+    // ==========================================
+    // 통계 대시보드: 카드 3종 + 요일별/시간대별/월별 차트 + 정류장별 현황
+    // ==========================================
+    let dailyChartInstance = null;
+    let hourlyChartInstance = null;
+    let monthlyChartInstance = null;
+
+    // 통계 카드(총 회원수 / 이번주 이벤트 건수 / 건의사항 건수) 로드
+    async function loadStatsSummary() {
+        try {
+            const data = await apiGet("/admin/stats/summary");
+            const totalUsersEl = document.querySelector("#totalUsers");
+            const weekEventsEl = document.querySelector("#todayReservations");
+            const suggestionsEl = document.querySelector("#activeReservations");
+            if (totalUsersEl) totalUsersEl.textContent = `${(data.total_users ?? 0).toLocaleString()}명`;
+            if (weekEventsEl) weekEventsEl.textContent = `${(data.week_events ?? 0).toLocaleString()}건`;
+            if (suggestionsEl) suggestionsEl.textContent = `${(data.total_suggestions ?? 0).toLocaleString()}건`;
+        } catch (e) {
+            console.error("통계 카드 로드 에러:", e);
+        }
+    }
+
+    // 모델 성능 평가 데이터 로드 및 렌더링은 loadModelPerformance()에서 처리합니다.
+    // (드롭다운으로 모델을 선택할 수 있는 버전은 아래쪽에 정의되어 있습니다)
+
+    // 공통 막대그래프 렌더링 (요일별/시간대별/월별에서 재사용)
+    function renderBarChart(canvasId, prevInstance, labels, values, color, datasetLabel) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return prevInstance;
+        if (prevInstance) prevInstance.destroy();
+
+        return new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [{
+                    label: datasetLabel,
+                    data: values,
+                    backgroundColor: color,
+                    borderRadius: 6,
+                    maxBarThickness: 34
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: (ctx) => `${datasetLabel}: ${ctx.formattedValue}` } }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: "#EEF1F4" } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // 공통 산점도(스캐터) 렌더링 - 홈 화면의 월별 이용률처럼 바 형태 대신 산점도로 보여줄 때 사용
+    function renderDistributionChart(canvasId, prevInstance, labels, values, color, datasetLabel) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return prevInstance;
+        if (prevInstance) prevInstance.destroy();
+
+        const points = values.map((v, i) => ({ x: i, y: v }));
+
+        return new Chart(canvas, {
+            type: "scatter",
+            data: {
+                datasets: [{
+                    label: datasetLabel,
+                    data: points,
+                    backgroundColor: color,
+                    borderColor: color,
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    pointBorderWidth: 1.5,
+                    pointBorderColor: "#fff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: (items) => labels[items[0].raw.x] ?? "",
+                            label: (ctx) => `${datasetLabel}: ${ctx.raw.y}`
+                        }
+                    }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: "#EEF1F4" } },
+                    x: {
+                        type: "linear",
+                        min: -0.5,
+                        max: labels.length - 0.5,
+                        grid: { display: false },
+                        ticks: {
+                            stepSize: 1,
+                            callback: (val) => labels[val] ?? ""
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Hold-out 실제값 vs 예측값 산점도 렌더링 (v10 노트북의 matplotlib 그래프를 Chart.js로 재현)
+    // points: [{ actual, prediction }, ...], maxValue: 대각선(y=x) 기준선을 그릴 최대값
+    function renderHoldoutScatterChart(canvasId, prevInstance, points, maxValue) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return prevInstance;
+        if (prevInstance) prevInstance.destroy();
+
+        const scatterData = points.map(p => ({ x: p.actual, y: p.prediction }));
+        const diagonalData = [{ x: 0, y: 0 }, { x: maxValue, y: maxValue }];
+
+        return new Chart(canvas, {
+            data: {
+                datasets: [
+                    {
+                        type: "scatter",
+                        label: "실제값 vs 예측값",
+                        data: scatterData,
+                        backgroundColor: "rgba(49, 130, 246, 0.35)",
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        type: "line",
+                        label: "y = x 기준선",
+                        data: diagonalData,
+                        borderColor: "#FF5A5F",
+                        borderDash: [6, 4],
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        labels: { filter: (item) => item.text === "y = x 기준선" }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ctx.datasetIndex === 0
+                                ? `실제 ${Math.round(ctx.raw.x).toLocaleString()} / 예측 ${Math.round(ctx.raw.y).toLocaleString()}`
+                                : "y = x 기준선"
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: "linear",
+                        title: { display: true, text: "실제 승하차 인원" },
+                        grid: { color: "#EEF1F4" }
+                    },
+                    y: {
+                        type: "linear",
+                        beginAtZero: true,
+                        title: { display: true, text: "예측 승하차 인원" },
+                        grid: { color: "#EEF1F4" }
+                    }
+                }
+            }
+        });
+    }
+
+    // 요일별 평균 회전율(이용률)
+    // 조회된 데이터의 기준 기간을 "YYYY.MM.DD ~ YYYY.MM.DD 기준" 형태로 표시
+    function formatPeriodText(periodStart, periodEnd) {
+        if (!periodStart || !periodEnd) return "기준 데이터가 없습니다.";
+        const fmt = (s) => s.replaceAll("-", ".");
+        if (periodStart === periodEnd) return `${fmt(periodStart)} 기준`;
+        return `${fmt(periodStart)} ~ ${fmt(periodEnd)} 기준`;
+    }
+
+    async function loadDailyChart() {
+        const spinner = document.querySelector("#dailySpinner");
+        const wrap = document.querySelector("#dailyChartWrap");
+        const periodEl = document.querySelector("#dailyPeriod");
+        try {
+            const data = await apiGet("/admin/stats/daily-turnover");
+            if (periodEl) periodEl.textContent = formatPeriodText(data.period_start, data.period_end);
+            if (wrap) wrap.classList.remove("d-none");
+            dailyChartInstance = renderBarChart("dailyChart", dailyChartInstance, data.labels, data.values, "#00A84D", "평균 이용률");
+        } catch (e) {
+            console.error("요일별 통계 로드 에러:", e);
+            if (periodEl) periodEl.textContent = "";
+            if (wrap) {
+                wrap.classList.remove("d-none");
+                wrap.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+            }
+        } finally {
+            if (spinner) spinner.classList.add("d-none");
+        }
+    }
+
+    // 시간대별 평균 혼잡도
+    async function loadHourlyChart() {
+        const spinner = document.querySelector("#hourlySpinner");
+        const wrap = document.querySelector("#hourlyChartWrap");
+        const periodEl = document.querySelector("#hourlyPeriod");
+        try {
+            const data = await apiGet("/admin/stats/hourly-congestion");
+            if (periodEl) periodEl.textContent = formatPeriodText(data.period_start, data.period_end);
+            if (wrap) wrap.classList.remove("d-none");
+            hourlyChartInstance = renderBarChart("hourlyChart", hourlyChartInstance, data.labels, data.values, "#3182F6", "평균 혼잡도");
+        } catch (e) {
+            console.error("시간대별 통계 로드 에러:", e);
+            if (periodEl) periodEl.textContent = "";
+            if (wrap) {
+                wrap.classList.remove("d-none");
+                wrap.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+            }
+        } finally {
+            if (spinner) spinner.classList.add("d-none");
+        }
+    }
+
+    // 월별 평균 회전율(이용률)
+    async function loadMonthlyChart() {
+        const spinner = document.querySelector("#monthlySpinner");
+        const wrap = document.querySelector("#monthlyChartWrap");
+        const periodEl = document.querySelector("#monthlyPeriod");
+        try {
+            const data = await apiGet("/admin/stats/monthly-turnover");
+            if (periodEl) periodEl.textContent = formatPeriodText(data.period_start, data.period_end);
+            if (wrap) wrap.classList.remove("d-none");
+            monthlyChartInstance = renderBarChart("monthlyChart", monthlyChartInstance, data.labels, data.values, "#FFA000", "평균 이용률");
+        } catch (e) {
+            console.error("월별 통계 로드 에러:", e);
+            if (periodEl) periodEl.textContent = "";
+            if (wrap) {
+                wrap.classList.remove("d-none");
+                wrap.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+            }
+        } finally {
+            if (spinner) spinner.classList.add("d-none");
+        }
+    }
+
+    // 정류장(10개 역)별 이벤트·건의사항 현황 - 문제 있는 역을 한 번에 확인
+    async function loadStationIssues() {
+        const spinner = document.querySelector("#stationIssueSpinner");
+        const tbody = document.querySelector("#stationIssueBody");
+        try {
+            const data = await apiGet("/admin/stats/station-issues");
+            const items = data.items || [];
+            if (tbody) {
+                if (items.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-muted">데이터가 없습니다.</td></tr>`;
+                } else {
+                    tbody.innerHTML = items.map(item => `
+                        <tr>
+                            <td style="text-align:left;padding-left:20px;" class="fw-semibold">
+                                <i class="fa-solid fa-location-dot" style="color:var(--line2-green);margin-right:6px;"></i>${item.station}
+                            </td>
+                            <td>${item.event_count}건</td>
+                            <td>${item.suggestion_count}건</td>
+                            <td>${item.pending_count}건</td>
+                            <td>
+                                ${item.has_issue
+                                    ? `<span class="badge badge-danger"><i class="fa-solid fa-triangle-exclamation"></i>확인 필요</span>`
+                                    : `<span class="badge badge-success">정상</span>`}
+                            </td>
+                        </tr>
+                    `).join("");
+                }
+            }
+        } catch (e) {
+            console.error("정류장별 현황 로드 에러:", e);
+            if (tbody) tbody.innerHTML = `<tr><td colspan="5"><div class="alert-box alert-error">로드 실패: ${e.message}</div></td></tr>`;
+        } finally {
+            if (spinner) spinner.classList.add("d-none");
+        }
+    }
+
+    // 통계 대시보드 진입 시 한 번에 로드
+    function loadStatsSection() {
+        loadStatsSummary();
+        loadDailyChart();
+        loadHourlyChart();
+        loadMonthlyChart();
+        loadStationIssues();
+    }
+
+    // ==========================================
+    // 관리자 홈: 예측 통계 (총 예측 실행 건수 / 가장 많이 예측한 역·시간대)
+    // ==========================================
+
+    // 정류장별 현황 표(get_station_issues)와 동일한 대상 역 목록
+    const HOME_TARGET_STATIONS = [
+        "잠실역", "홍대입구역", "강남역", "구로디지털단지역", "신림역",
+        "삼성역", "성수역", "선릉역", "을지로입구역", "신도림역",
+    ];
+
+    async function loadHomePredictionStats() {
+        const totalEl = document.querySelector("#homeTotalPredictions");
+        const stationEl = document.querySelector("#homeTopStation");
+        const hourEl = document.querySelector("#homeTopHour");
+
+        try {
+            const data = await apiGet("/admin/stats/predictions");
+
+            if (totalEl) {
+                totalEl.textContent =
+                    `${Number(data.total_predictions || 0).toLocaleString("ko-KR")}건`;
+            }
+
+            if (stationEl) {
+                stationEl.textContent = data.top_station || "-";
+            }
+
+            if (hourEl) {
+                hourEl.textContent =
+                    data.top_hour !== null &&
+                    data.top_hour !== undefined
+                        ? `${String(data.top_hour).padStart(2, "0")}시`
+                        : "-";
+            }
+        } catch (error) {
+            console.error("예측 통계 DB 조회 오류:", error);
+
+            if (totalEl) totalEl.textContent = "-";
+            if (stationEl) stationEl.textContent = "-";
+            if (hourEl) hourEl.textContent = "-";
+        }
+    }
+
+    // ==========================================
+    // 관리자 홈: 서비스 현황 (활용 모델 / 정확도) - 예측 가능 역 수, 활용 데이터는 고정 값
+    // ==========================================
+    async function loadHomeServiceStatus() {
+        try {
+            // GET /admin/stats/model-performance → 현재 서비스에 적용 중인 모델 정보 재사용
+            const data = await apiGet("/admin/stats/model-performance");
+
+            const nameEl = document.querySelector("#homeModelName");
+            if (nameEl) nameEl.textContent = data.model_name || "-";
+
+            const accEl = document.querySelector("#homeModelAccuracy");
+            if (accEl) {
+                accEl.textContent = (data.r2 !== undefined && data.r2 !== null)
+                    ? `${(data.r2 * 100).toFixed(1)}%`
+                    : "-";
+            }
+        } catch (e) {
+            console.error("서비스 현황 로드 에러:", e);
+        }
+    }
+
+    // 관리자 홈: Hold-out 실제값 vs 예측값 (v10 학습 시 저장한 산점도 데이터를 그대로 표시)
+    let homeHoldoutChartInstance = null;
+    async function loadHomeHoldoutChart() {
+        const spinner = document.querySelector("#homeHoldoutSpinner");
+        const wrap = document.querySelector("#homeHoldoutChartWrap");
+        const periodEl = document.querySelector("#homeHoldoutPeriod");
+        try {
+            const data = await apiGet("/admin/stats/holdout-scatter");
+            if (periodEl) {
+                periodEl.textContent =
+                    `${data.structure} (${data.version}) · Hold-out ${data.total_points.toLocaleString()}건 중 ${data.sampled_points.toLocaleString()}건 표시`;
+            }
+            if (wrap) wrap.classList.remove("d-none");
+            homeHoldoutChartInstance = renderHoldoutScatterChart("homeHoldoutChart", homeHoldoutChartInstance, data.points, data.max_value);
+        } catch (e) {
+            console.error("홈 Hold-out 산점도 로드 에러:", e);
+            if (periodEl) periodEl.textContent = "";
+            if (wrap) {
+                wrap.classList.remove("d-none");
+                wrap.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+            }
+        } finally {
+            if (spinner) spinner.classList.add("d-none");
+        }
+    }
+
+    // 관리자 홈 진입 시 한 번에 로드
+    function loadHomeSection() {
+        loadHomePredictionStats();
+        loadHomeServiceStatus();
+        loadHomeHoldoutChart();
+    }
+
+    // 회원 목록 로드(검색 포함) - MySQL 유저 테이블(GET /admin/users) 연동
+    async function loadUsers(page=1, keyword=""){
+        currentUserPage = page;
+        document.querySelector("#userSpinner").classList.remove("d-none");
+        document.querySelector("#userTableWrap").classList.add("d-none");
+        document.querySelector("#userEmpty").classList.add("d-none");
+        try {
+            const url = keyword
+                ? `/admin/users?page=${page}&size=${USER_PAGE_SIZE}&search=${encodeURIComponent(keyword)}`
+                : `/admin/users?page=${page}&size=${USER_PAGE_SIZE}`;
+            const data = await apiGet(url);
+            document.querySelector("#userTotalBadge").textContent = `총 ${data.total}명`;
+
+            if (data.items.length === 0) {
+                document.querySelector("#userEmpty").classList.remove("d-none");
+            } else {
+                const tbody = document.querySelector("#userTableBody");
+                tbody.innerHTML = data.items.map(u => `
+                    <tr>
+                        <td class="text-muted">${u.id}</td>
+                        <td>${u.name || "-"}</td>
+                        <td class="small-text">${fmtDate(u.created_at)}</td>
+                        <td class="small-text">${fmtDate(u.last_login_at)}</td>
+                        <td>
+                            <span class="badge ${u.role === "admin" ? "badge-danger" : "badge-secondary"}">
+                                ${u.role || "user"}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge ${u.is_active ? "badge-success" : "badge-secondary"}">
+                                ${u.is_active ? "활성" : "비활성"}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <!-- 권한 토글 버튼 -->
+                                <button class="btn btn-sm btn-outline"
+                                        onclick="toggleUserRole(${u.id}, '${u.role}')"
+                                        title="권한 변경">
+                                    ${u.role === 'admin' ? '일반전환' : '관리자부여'}
+                                </button>
+
+                                <!-- 계정 상태(활성/비활성) 토글 버튼 -->
+                                <button class="btn btn-sm btn-outline"
+                                        onclick="toggleUserActive(${u.id}, ${u.is_active})"
+                                        title="계정 상태 변경">
+                                    ${u.is_active ? '비활성화' : '활성화'}
+                                </button>
+
+                                <!-- 회원 삭제 버튼 -->
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="deleteUser(${u.id})"
+                                        title="회원 삭제">
+                                    삭제
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+                document.querySelector("#userTableWrap").classList.remove("d-none");
+            }
+            renderPagination("userPagination", data.total, page, USER_PAGE_SIZE, p => loadUsers(p, userSearchKeyword));
+        } catch (e) {
+            document.querySelector("#userTableWrap").innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+            document.querySelector("#userTableWrap").classList.remove("d-none");
+        } finally {
+            document.querySelector("#userSpinner").classList.add("d-none");
+        }
+    }
+    // 1. 회원 권한 변경 (admin <-> user)
+    async function toggleUserRole(userId, currentRole) {
+        const nextRole = currentRole === 'admin' ? 'user' : 'admin';
+        if (!confirm(`회원 권한을 '${nextRole}'(으)로 변경하시겠습니까?`)) return;
+
+        try {
+            await apiPatch(`/admin/users/${userId}/role`, { role: nextRole });
+            alert("권한이 성공적으로 변경되었습니다.");
+            loadUsers(currentUserPage, userSearchKeyword);
+        } catch (e) {
+            alert(`권한 변경 실패: ${e.message}`);
+        }
+    }
+
+    // 2. 계정 활성/비활성 상태 변경
+    async function toggleUserActive(userId, currentStatus) {
+        const nextStatus = !currentStatus;
+        const statusText = nextStatus ? '활성화' : '비활성화';
+        if (!confirm(`해당 계정을 ${statusText} 처리하시겠습니까?`)) return;
+
+        try {
+            await apiPatch(`/admin/users/${userId}/status`, { is_active: nextStatus });
+            alert(`계정이 ${statusText} 처리되었습니다.`);
+            loadUsers(currentUserPage, userSearchKeyword);
+        } catch (e) {
+            alert(`상태 변경 실패: ${e.message}`);
+        }
+    }
+
+    // 3. 회원 삭제
+    async function deleteUser(userId) {
+        if (!confirm("정말로 이 회원을 삭제하시겠습니까? 이 작업은 복구할 수 없습니다.")) return;
+
+        try {
+            await apiDelete(`/admin/users/${userId}`);
+            alert("회원 정보가 삭제되었습니다.");
+            loadUsers(currentUserPage, userSearchKeyword);
+        } catch (e) {
+            alert(`회원 삭제 실패: ${e.message}`);
+        }
+    }
+
+
+
+    // ==========================================
+    // 이벤트 관리 전역 변수 선언 (중복 선언 방지)
+    // ==========================================
+    var currentEventPage = 1;
+    const EVENT_PAGE_SIZE = 15;
+
+    // ==========================================
+    // 이벤트 목록 로드 및 렌더링 함수
+    // ==========================================
+    async function loadEvents(page = 1, keyword = "") {
+        currentEventPage = page;
+        eventSearchKeyword = keyword;
+
+        const spinner = document.querySelector("#eventSpinner");
+        const tableWrap = document.querySelector("#eventTableWrap");
+        const emptyWrap = document.querySelector("#eventEmpty");
+
+        if (spinner) spinner.classList.remove("d-none");
+        if (tableWrap) tableWrap.classList.add("d-none");
+        if (emptyWrap) emptyWrap.classList.add("d-none");
+
+        try {
+            const url = keyword
+                ? `/admin/events?page=${page}&size=${EVENT_PAGE_SIZE}&search=${encodeURIComponent(keyword)}`
+                : `/admin/events?page=${page}&size=${EVENT_PAGE_SIZE}`;
+
+            const data = await apiGet(url);
+
+            const badge = document.querySelector("#eventTotalBadge");
+            if (badge) badge.textContent = `총 ${data.total}개`;
+
+            if (!data.items || data.items.length === 0) {
+                if (emptyWrap) emptyWrap.classList.remove("d-none");
+            } else {
+                const tbody = document.querySelector("#eventTableBody");
+                if (tbody) {
+                    // HTML <thead> 컬럼(ID, 제목, 상태, 기간, 관리)에 맞춰 <td> 생성
+                    tbody.innerHTML = data.items.map(e => `
+                        <tr>
+                            <td class="text-muted">${e.id}</td>
+                            <td>${e.title ?? "-"}</td>
+                            <td><span class="badge badge-info">${e.station_name ?? "-"}</span></td>
+                            <td><span class="badge badge-secondary">${e.event_type ?? "-"}</span></td>
+                            <td class="small-text">${fmtDate(e.start_date)} ~ ${fmtDate(e.end_date)}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteEvent(${e.id})">삭제</button>
+                            </td>
+                        </tr>
+                    `).join("");
+                }
+                if (tableWrap) tableWrap.classList.remove("d-none");
+            }
+
+            renderPagination("eventPagination", data.total, page, EVENT_PAGE_SIZE, p => loadEvents(p, eventSearchKeyword));
+
+        } catch (e) {
+            console.error("이벤트 로드 에러:", e);
+            if (tableWrap) {
+                tableWrap.innerHTML = `<div class="alert-box alert-error">로드 실패: ${e.message}</div>`;
+                tableWrap.classList.remove("d-none");
+            }
+        } finally {
+            if (spinner) spinner.classList.add("d-none");
+        }
+    }
+
+    // ==========================================
+    // 2. 신규 이벤트 저장
+    // ==========================================
+    async function saveEvent() {
+        const titleEl = document.getElementById("eventTitle");
+        const stationEl = document.getElementById("eventStation");
+        const startDateEl = document.getElementById("eventStartDate");
+        const startTimeEl = document.getElementById("eventStartTime");
+        const endDateEl = document.getElementById("eventEndDate");
+        const endTimeEl = document.getElementById("eventEndTime");
+        const typeEl = document.getElementById("eventType");
+
+        const title = titleEl ? titleEl.value.trim() : "";
+        const station = stationEl ? stationEl.value : "";
+        const startDate = startDateEl ? startDateEl.value : "";
+        const startTime = (startTimeEl && startTimeEl.value) ? startTimeEl.value : "00:00";
+        const endDate = endDateEl ? endDateEl.value : "";
+        const endTime = (endTimeEl && endTimeEl.value) ? endTimeEl.value : "23:59";
+        const type = typeEl ? typeEl.value : "";
+
+        if (!title || !startDate || !endDate) {
+            alert("제목과 이벤트 기간은 필수 입력 사항입니다.");
+            return;
+        }
+
+        // 날짜 + 시간을 합쳐 "YYYY-MM-DDTHH:MM" 형식의 일시 문자열로 전송
+        const startDateTime = `${startDate}T${startTime}`;
+        const endDateTime = `${endDate}T${endTime}`;
+
+        const saveBtn = document.querySelector("#addEventModal .btn-primary");
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "저장 중..."; }
+
+        try {
+            await apiPost("/admin/events", {
+                title,
+                station,
+                start_date: startDateTime,
+                end_date: endDateTime,
+                type
+            });
+
+            if (typeof closeEventModal === "function") closeEventModal();
+            alert("신규 이벤트가 등록되었습니다.");
+
+            // 등록 직후 1페이지로 목록 새로고침
+            loadEvents(1, "");
+        } catch (e) {
+            alert(`이벤트 등록 실패: ${e.message}`);
+        } finally {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "저장하기"; }
+        }
+    }
+
+    // ==========================================
+    // 3. 이벤트 삭제
+    // ==========================================
+    async function deleteEvent(id) {
+        if (!confirm("해당 이벤트를 삭제하시겠습니까?")) return;
+        try {
+            // DELETE /admin/events/1 형태 요청
+            await apiDelete(`/admin/events/${id}`);
+            alert("삭제되었습니다.");
+
+            // 삭제 성공 후 현재 페이지 목록 다시 로드
+            loadEvents(currentEventPage, eventSearchKeyword);
+        } catch (e) {
+            alert(`이벤트 삭제 실패: ${e.message}`);
+        }
+    }
+
+    // ==========================================
+    // 3. 회원 건의사항 - MySQL 유저 건의사항 테이블 연동 (mypage.html에서 등록됨)
+    // ==========================================
+    // 건의사항 상태 흐름: 회원 등록 시 '처리전' → 관리자 확인 시 '처리중' → 처리 종료 시 '처리완료'
+    const SUGGESTION_STATUS_FLOW = ["처리전", "처리중", "처리완료"];
+    const SUGGESTION_STATUS_BADGE_CLASS = {
+        "처리전": "badge-secondary",
+        "처리중": "badge-warning",
+        "처리완료": "badge-success",
+    };
+
+    function getSuggestionStatusSelect(item) {
+        const status = SUGGESTION_STATUS_FLOW.includes(item.status) ? item.status : "처리전";
+        return `<select class="suggestion-status-select" data-id="${item.id}" onchange="updateSuggestionStatus(${item.id}, this.value, this)">
+            ${SUGGESTION_STATUS_FLOW.map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value}</option>`).join("")}
+        </select>`;
+    }
+
+    const SUGGESTION_PAGE_SIZE = 15;
+    let currentSuggestionPage = 1;
+
+    async function fetchSuggestionsData(page = 1) {
+        currentSuggestionPage = page;
+
+        const btn = document.querySelector("#btnRefreshMonitoring");
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-sm"></span> 갱신 중...`;
+        }
+
+        try {
+            // GET /admin/suggestions → MySQL 유저 건의사항 테이블 조회 (mypage.html에서 등록된 데이터)
+            const data = await apiGet(`/admin/suggestions?page=${page}&size=${SUGGESTION_PAGE_SIZE}`);
+            const items = data.items || [];
+
+            const badge = document.querySelector("#suggestionTotalBadge");
+            if (badge) badge.textContent = `총 ${data.total ?? items.length}건`;
+
+            const tbody = document.getElementById("monitoringTableBody");
+            if (tbody) {
+                if (items.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;" class="text-muted">등록된 건의사항이 없습니다.</td></tr>`;
+                } else {
+                    tbody.innerHTML = items.map(item => `
+                        <tr>
+                            <td class="text-muted small-text">${item.id}</td>
+                            <td style="text-align:left;padding-left:24px;" class="fw-semibold">${item.member_name}</td>
+                            <td><span class="badge badge-light"><i class="fa-solid fa-location-dot" style="color:var(--line2-green);margin-right:4px;"></i>${item.station}</span></td>
+                            <td class="text-muted small-text">${fmtDate ? fmtDate(item.created_at) : item.created_at}</td>
+                            <td style="text-align:left;"><div>${item.content}</div><div class="text-muted small-text" style="margin-top:5px;"><i class="fa-regular fa-clock"></i> 관련 시간: ${item.suggestion_time != null ? `${String(item.suggestion_time).padStart(2, "0")}:00` : "-"}</div></td>
+                            <td>${getSuggestionStatusSelect(item)}</td>
+                        </tr>
+                    `).join("");
+                }
+            }
+
+            renderPagination("suggestionPagination", data.total ?? items.length, page, SUGGESTION_PAGE_SIZE, p => fetchSuggestionsData(p));
+
+            const timeElem = document.querySelector("#lastUpdatedTime");
+            if (timeElem) {
+                const now = new Date();
+                timeElem.textContent = `마지막 갱신: ${now.getHours()}시 ${now.getMinutes()}분 ${now.getSeconds()}초`;
+            }
+
+        } catch (error) {
+            console.error("건의사항 데이터 수신 실패:", error);
+            const tbody = document.getElementById("monitoringTableBody");
+            if (tbody) tbody.innerHTML = `<tr><td colspan="6"><div class="alert-box alert-error">로드 실패: ${error.message}</div></td></tr>`;
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i>새로고침`;
+            }
+        }
+    }
+
+    // 관리자가 드롭다운에서 처리전/처리중/처리완료를 직접 선택합니다.
+    async function updateSuggestionStatus(id, nextStatus, selectElement) {
+        const previousStatus = selectElement.dataset.previous || "";
+        selectElement.disabled = true;
+        try {
+            await apiPatch(`/admin/suggestions/${id}`, { status: nextStatus });
+            selectElement.dataset.previous = nextStatus;
+            await fetchSuggestionsData(currentSuggestionPage);
+        } catch (e) {
+            if (previousStatus) selectElement.value = previousStatus;
+            alert(`상태 변경 실패: ${e.message}`);
+        } finally {
+            selectElement.disabled = false;
+        }
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+        // 1. 처음 페이지 들어왔을 때 데이터 자동 로드
+        fetchSuggestionsData();
+
+        // 2. 새로고침 버튼 클릭 이벤트 연결
+        const btnRefresh = document.querySelector("#btnRefreshMonitoring");
+        if (btnRefresh) {
+            btnRefresh.addEventListener("click", () => fetchSuggestionsData(currentSuggestionPage));
+        }
+    });
+
+    // 모델 선택 드롭다운이 이미 채워졌는지 여부 (최초 1회만 옵션을 채웁니다)
+    let modelSelectPopulated = false;
+
+    async function loadModelPerformance(modelName) {
+        try {
+            const url = modelName
+                ? `/admin/stats/model-performance?model=${encodeURIComponent(modelName)}`
+                : '/admin/stats/model-performance';
+
+            const data = await apiGet(url);
+
+            // 1. 드롭다운 목록 생성 (최초 1회)
+            const selectEl = document.getElementById('modelSelect');
+            if (selectEl) {
+                if (!modelSelectPopulated && Array.isArray(data.available_models) && data.available_models.length > 0) {
+                    selectEl.innerHTML = data.available_models.map(name => {
+                        const isBest = (name === data.best_model_name);
+                        return `<option value="${name}">${name} ${isBest ? '(최종 선택)' : ''}</option>`;
+                    }).join('');
+                    modelSelectPopulated = true;
+                }
+                if (data.model_name) selectEl.value = data.model_name;
+            }
+
+            // 2. 출처 라벨 표시
+            const sourceLabelEl = document.getElementById('modelMetricsSourceLabel');
+            if (sourceLabelEl) {
+                if (data.metrics_source === 'holdout') {
+                    sourceLabelEl.textContent = '(2025 Hold-out 최종 평가)';
+                } else if (data.metrics_source === 'validation') {
+                    sourceLabelEl.textContent = '(2024 Validation 평가)';
+                } else {
+                    sourceLabelEl.textContent = '';
+                }
+            }
+
+            // 3. 모델 정보 표 데이터 반영
+            document.getElementById('modelName').textContent = data.model_name || '-';
+            document.getElementById('modelVersion').textContent = data.version || 'v9';
+            document.getElementById('modelVerBadge').textContent = `Version: ${data.version || 'v9'}`;
+            document.getElementById('modelTrain').textContent = data.train_period || '2022~2024';
+            document.getElementById('modelTest').textContent = data.test_period || '2025 Hold-out';
+
+            // 4. 수치 평가 지표 반영
+            document.getElementById('valRMSLE').textContent = data.rmsle !== undefined ? data.rmsle.toFixed(4) : '-';
+            document.getElementById('valRMSE').textContent = data.rmse !== undefined ? data.rmse.toFixed(2) : '-';
+            document.getElementById('valMAE').textContent = data.mae !== undefined ? data.mae.toFixed(2) : '-';
+            document.getElementById('valR2').textContent = data.r2 !== undefined ? data.r2.toFixed(4) : '-';
+
+            // 5. R² 기반 정확도 퍼센트 게이지바 애니메이션 적용
+            let accuracyPct = 0;
+            if (data.r2 !== undefined && data.r2 !== null) {
+                accuracyPct = Math.max(0, Math.min(100, (data.r2 * 100))).toFixed(1);
+            }
+
+            const progressBar = document.getElementById('accuracyProgressBar');
+            const percentageText = document.getElementById('accuracyPercentage');
+
+            if (percentageText) percentageText.textContent = `${accuracyPct}%`;
+            if (progressBar) {
+                progressBar.style.width = `${accuracyPct}%`;
+                progressBar.textContent = `${accuracyPct}%`;
+            }
+
+        } catch (e) {
+            console.error("모델 성능 데이터 로드 실패:", e);
+        }
+    }
+
+    // 드롭다운에서 모델을 바꾸면 해당 모델 지표로 다시 로드
+    document.addEventListener('DOMContentLoaded', () => {
+        const selectEl = document.getElementById('modelSelect');
+        if (selectEl) {
+            selectEl.addEventListener('change', () => {
+                if (selectEl.value) loadModelPerformance(selectEl.value);
+            });
+        }
+    });
+
+    // DOM 준비 완료 시 로드
+    document.addEventListener('DOMContentLoaded', () => {
+        loadModelPerformance();
+    });
+
+
+    // ==========================================
+    // 4. 섹션 전환 (showSection)
+    // ==========================================
+    function showSection(name, el) {
+        ["homeSection", "statsSection", "usersSection", "reservationsSection", "monitoringSection"].forEach(id => {
+            const sec = document.getElementById(id);
+            if (sec) sec.classList.remove("active");
+        });
+
+        const targetSec = document.getElementById(`${name}Section`);
+        if (targetSec) targetSec.classList.add("active");
+
+        // 상단 메뉴 활성 표시 갱신 (관리자 홈은 상단 메뉴에 없으므로 전부 비활성 처리)
+        document.querySelectorAll("#navMenu .nav-item").forEach(li => li.classList.remove("active"));
+        if (el) el.closest(".nav-item")?.classList.add("active");
+
+        const names = { home: "관리자 홈", stats: "통계 대시보드", users: "회원 관리", reservations: "이벤트 관리", monitoring: "회원 건의사항" };
+        const breadcrumb = document.querySelector("#breadcrumbCurrent");
+        if (breadcrumb) breadcrumb.textContent = names[name] || name;
+
+        closeMobileMenu();
+
+        if (name === "home") loadHomeSection();
+        if (name === "stats") loadStatsSection();
+        if (name === "users") loadUsers(1);
+        if (name === "reservations") loadEvents(1);
+        if (name === "monitoring") fetchSuggestionsData();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        // 초기 진입 화면: 관리자 홈
+        showSection("home");
+    });
+</script>
+
+</body>
+</html>

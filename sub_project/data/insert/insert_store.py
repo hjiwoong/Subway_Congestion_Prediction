@@ -1,0 +1,154 @@
+import sys
+import os
+from pathlib import Path
+import pandas as pd
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from database.db_connection import SessionFactory
+from models.models import SubwayStoreProcessed
+from sqlalchemy.dialects.mysql import insert
+
+from data.config.stations import (
+    get_station_id_map,
+    map_area_to_station,
+)
+
+# 1. 프로젝트 경로 확인
+
+CURRENT_DIR = Path(__file__).resolve().parent
+BASE_DIR = CURRENT_DIR.parents[1]
+
+CATEGORY_FILTER = [
+    "한식음식점",
+    "중식음식점",
+    "일식음식점",
+    "양식음식점",
+    "제과점",
+    "패스트푸드점",
+    "치킨전문점",
+    "분식전문점",
+    "호프-간이주점",
+    "커피-음료",
+]
+
+def insert_subway_store():
+    df_list = []
+
+    for i in range(22, 26):
+        csv_path = BASE_DIR / 'data' / 'raw' / 'subway_store' / f'subWay_Store_{i}_raw.csv'
+
+        if not csv_path.exists():
+            print(f"{csv_path.name} 파일이 존재하지 않음")
+            continue
+
+        raw_df = pd.read_csv(csv_path, encoding='cp949')
+
+        columns_to_keep = [
+            '기준_년분기_코드', '상권_코드_명', '서비스_업종_코드_명',
+            '월요일_매출_건수', '화요일_매출_건수', '수요일_매출_건수', '목요일_매출_건수',
+            '금요일_매출_건수', '토요일_매출_건수', '일요일_매출_건수',
+            '시간대_건수~06_매출_건수', '시간대_건수~11_매출_건수', '시간대_건수~14_매출_건수',
+            '시간대_건수~17_매출_건수', '시간대_건수~21_매출_건수', '시간대_건수~24_매출_건수'
+        ]
+        filtered_cols_df = raw_df[
+            columns_to_keep
+        ].copy()
+
+        filtered_cols_df["station_name"] = (
+            filtered_cols_df["상권_코드_명"]
+            .apply(map_area_to_station)
+        )
+
+        final_df = filtered_cols_df[
+            filtered_cols_df["station_name"].notna()
+            & filtered_cols_df[
+                "서비스_업종_코드_명"
+            ].isin(CATEGORY_FILTER)
+            ].copy()
+        if final_df.empty:
+            continue
+
+        df_list.append(final_df)
+
+    if not df_list:
+        print("처리할 데이터 파일이 없습니다.")
+        return
+
+    combined_df = pd.concat(df_list, axis=0, ignore_index=True)
+
+    combined_df['서비스_업종_코드_명'] = 'food_store'
+    combined_df['year'] = combined_df['기준_년분기_코드'].astype(str).str[:4].astype(int)
+    combined_df['quarter'] = combined_df['기준_년분기_코드'].astype(str).str[-1].astype(int)
+
+    numeric_cols = [c for c in combined_df.columns if '건수' in c]
+    combined_df = combined_df.groupby(
+        ['year', 'quarter', 'station_name', '서비스_업종_코드_명'],
+        as_index=False
+    )[numeric_cols].sum()
+
+    combined_df = combined_df.sort_values(by=['year', 'quarter', 'station_name']).reset_index(drop=True)
+
+    combined_df['평일_매출_건수'] = (
+            combined_df['월요일_매출_건수'] + combined_df['화요일_매출_건수'] +
+            combined_df['수요일_매출_건수'] + combined_df['목요일_매출_건수'] + combined_df['금요일_매출_건수']
+    )
+    combined_df['주말_매출_건수'] = combined_df['토요일_매출_건수'] + combined_df['일요일_매출_건수']
+
+    with SessionFactory() as session:
+        station_map = get_station_id_map(session)
+
+        print(f"[DEBUG] DB 역 개수: {len(station_map)}")
+
+        db_rows = []
+        for _, row in combined_df.iterrows():
+            station_name = row['station_name']
+            station_id = station_map.get(station_name)
+
+            if not station_id:
+                print(f"[역 매칭 실패] 변환후 역명={station_name}")
+                continue
+
+            db_rows.append({
+                "year": int(row['year']),
+                "quarter": int(row['quarter']),
+                "station_id": int(station_id),
+                "service_name": row['서비스_업종_코드_명'],
+                "mon_sales": int(row['월요일_매출_건수']),
+                "tue_sales": int(row['화요일_매출_건수']),
+                "wed_sales": int(row['수요일_매출_건수']),
+                "thu_sales": int(row['목요일_매출_건수']),
+                "fri_sales": int(row['금요일_매출_건수']),
+                "sat_sales": int(row['토요일_매출_건수']),
+                "sun_sales": int(row['일요일_매출_건수']),
+                "sales_00_06": int(row['시간대_건수~06_매출_건수']),
+                "sales_06_11": int(row['시간대_건수~11_매출_건수']),
+                "sales_11_14": int(row['시간대_건수~14_매출_건수']),
+                "sales_14_17": int(row['시간대_건수~17_매출_건수']),
+                "sales_17_21": int(row['시간대_건수~21_매출_건수']),
+                "sales_21_24": int(row['시간대_건수~24_매출_건수']),
+                "weekday_sales": int(row['평일_매출_건수']),
+                "weekend_sales": int(row['주말_매출_건수']),
+            })
+
+        if not db_rows:
+            print("적재할 데이터 리스트가 없음")
+            return
+
+        stmt = insert(SubwayStoreProcessed).values(db_rows)
+        stmt = stmt.prefix_with("IGNORE")
+
+        result = session.execute(stmt)
+        session.commit()
+
+        total_inserted = result.rowcount
+        total_skipped = len(db_rows) - total_inserted
+
+        print(f"\n삽입 {total_inserted:,}건 / 중복 스킵 {total_skipped:,}건")
+
+
+if __name__ == '__main__':
+    insert_subway_store()

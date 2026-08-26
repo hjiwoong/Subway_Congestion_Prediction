@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>서울 지하철 2호선 혼잡도 예측</title>
+  <meta name="description" content="서울 지하철 2호선 주요 10개 역의 혼잡도를 예측하는 서비스">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body>
+<header id="siteHeader"></header>
+
+<main>
+  <section class="hero-section">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow"><i class="bi bi-circle-fill"></i> 서울 지하철 2호선 데이터 기반 예측</span>
+        <h1>혼잡한 시간을 미리 알고<br><span>더 편안하게 이동하세요.</span></h1>
+        <p class="hero-copy">
+          2022~2024년 데이터를 학습하고 2025년 데이터를 검증한 모델을 기반으로
+          주요 10개 역의 예상 이용객과 혼잡도를 제공합니다.
+        </p>
+        <div class="hero-actions">
+          <a href="/predict" class="btn-main">
+            <i class="bi bi-graph-up-arrow"></i> 혼잡도 예측하기
+          </a>
+          <a href="#stations" class="btn-sub">대상 역 보기</a>
+        </div>
+        <div class="hero-metrics">
+          <div><strong>10개</strong><span>주요 역</span></div>
+          <div><strong>4년</strong><span>학습 데이터</span></div>
+          <div><strong>18개</strong><span>시간 구간</span></div>
+        </div>
+      </div>
+
+      <div class="line-card" aria-label="2호선 프로젝트 대상 역">
+        <div class="line-card-head">
+          <span><i class="bi bi-train-front-fill"></i> LINE 2</span>
+          <small>혼잡도 예측 노선</small>
+        </div>
+        <div class="route-line">
+          <div class="route-row">
+            <span class="station-dot"></span><b>홍대입구</b>
+            <span class="station-dot"></span><b>신도림</b>
+            <span class="station-dot"></span><b>구로디지털단지</b>
+          </div>
+          <div class="route-row reverse">
+            <span class="station-dot"></span><b>신림</b>
+            <span class="station-dot"></span><b>강남</b>
+            <span class="station-dot"></span><b>선릉</b>
+          </div>
+          <div class="route-row">
+            <span class="station-dot"></span><b>삼성</b>
+            <span class="station-dot"></span><b>잠실</b>
+            <span class="station-dot"></span><b>성수</b>
+          </div>
+          <div class="route-row last">
+            <span class="station-dot"></span><b>을지로입구</b>
+          </div>
+        </div>
+        <div class="line-card-foot">
+          <i class="bi bi-info-circle"></i>
+          날짜·역·시간대를 선택하면 예상 혼잡도를 확인할 수 있습니다.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-white" id="stations">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">TARGET STATIONS</span>
+          <h2>프로젝트 대상 10개 역</h2>
+        </div>
+        <p>서울 2호선 주요 업무·상업·환승 지역을 중심으로 선정했습니다.</p>
+      </div>
+      <div class="station-grid" id="stationGrid"></div>
+    </div>
+  </section>
+
+  <section class="section-muted">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">HOW IT WORKS</span>
+          <h2>간단한 3단계 예측</h2>
+        </div>
+      </div>
+      <div class="step-grid">
+        <article class="step-card">
+          <span>01</span><i class="bi bi-geo-alt"></i>
+          <h3>역 선택</h3><p>대상 10개 역 중 이동할 역을 선택합니다.</p>
+        </article>
+        <article class="step-card">
+          <span>02</span><i class="bi bi-calendar3"></i>
+          <h3>날짜·시간 선택</h3><p>예측 날짜와 시간 구간을 입력합니다.</p>
+        </article>
+        <article class="step-card">
+          <span>03</span><i class="bi bi-speedometer2"></i>
+          <h3>결과 확인</h3><p>예상 이용객과 혼잡 단계를 확인합니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="container cta-box">
+      <div>
+        <span>지금 바로 확인해 보세요</span>
+        <h2>내가 이용할 시간의 혼잡도는?</h2>
+      </div>
+      <a href="/predict" class="btn-main">예측 시작하기 <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </section>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="/static/js/layout.js"></script>
+<script>
+const stations = [
+  ["잠실역", "송파·환승"], ["홍대입구역", "상권·환승"],
+  ["강남역", "업무·상권"], ["구로디지털단지역", "업무"],
+  ["신림역", "주거·상권"], ["삼성역", "업무·행사"],
+  ["성수역", "업무·상권"], ["선릉역", "업무·환승"],
+  ["을지로입구역", "도심·업무"], ["신도림역", "환승·상권"]
+];
+document.querySelector("#stationGrid").innerHTML = stations.map(([name, tag], i) => `
+  <a class="station-card" href="/predict?station=${encodeURIComponent(name)}">
+    <span class="station-number">${String(i + 1).padStart(2, "0")}</span>
+    <div><strong>${name}</strong><small>${tag}</small></div>
+    <i class="bi bi-chevron-right"></i>
+  </a>
+`).join("");
+</script>
+</body>
+</html>

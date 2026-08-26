@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>마이페이지 | 서울 지하철 2호선 혼잡도 예측</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/css/site.css">
+  <style>
+    .mypage-main{padding:54px 0 90px;min-height:calc(100vh - 72px)}
+    .mypage-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:28px}
+    .mypage-head h1{font-size:34px;font-weight:900;color:var(--navy);letter-spacing:-1px;margin:7px 0 0}
+    .mypage-head p{color:var(--muted);margin:0}
+    .mypage-grid{display:grid;grid-template-columns:300px 1fr;gap:22px}
+    .mypage-card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(16,42,67,.06)}
+    .profile-card{padding:26px;height:max-content;position:sticky;top:94px}
+    .profile-avatar{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:var(--green-soft);color:var(--green);font-size:31px;margin-bottom:18px}
+    .profile-card h2{font-size:21px;font-weight:900;color:var(--navy);margin:0}
+    .profile-email{font-size:13px;color:var(--muted);margin:7px 0 18px;word-break:break-all}
+    .profile-role{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;background:var(--green-soft);color:var(--green-dark);border-radius:999px;font-size:11px;font-weight:900}
+    .profile-divider{border:0;border-top:1px solid var(--line);margin:22px 0}
+    .profile-stat{display:flex;justify-content:space-between;align-items:center;margin:13px 0;font-size:13px;color:var(--muted)}
+    .profile-stat strong{color:var(--navy);font-size:15px}
+    .profile-actions{display:grid;gap:9px;margin-top:22px}
+    .profile-actions button,.profile-actions a{height:43px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:900}
+    .outline-action{border:1px solid var(--line);background:#fff;color:var(--text)}
+    .danger-action{border:1px solid #ffd4d4;background:#fff4f4;color:#d64545}
+
+    .content-stack{display:grid;gap:20px}
+    .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .summary-card{padding:20px;display:flex;align-items:center;gap:15px}
+    .summary-icon{width:45px;height:45px;border-radius:13px;display:grid;place-items:center;background:var(--green-soft);color:var(--green);font-size:20px}
+    .summary-card span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+    .summary-card strong{font-size:22px;color:var(--navy)}
+    .section-card{padding:24px}
+    .section-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .section-card-head h3{font-size:18px;color:var(--navy);font-weight:900;margin:0;display:flex;align-items:center;gap:8px}
+    .section-card-head h3 i{color:var(--green)}
+    .section-card-head a,.section-card-head button{font-size:12px;font-weight:800;color:var(--green);border:0;background:transparent}
+    .empty-box{padding:42px 18px;text-align:center;border:1px dashed #cbd5e0;border-radius:14px;color:var(--muted)}
+    .empty-box i{font-size:35px;color:#bcccdc;display:block;margin-bottom:12px}
+    .history-list{display:grid;gap:10px}
+    .history-item{display:grid;grid-template-columns:1.3fr .8fr .8fr .7fr auto;align-items:center;gap:12px;border:1px solid var(--line);border-radius:13px;padding:14px 15px}
+    .history-station{font-weight:900;color:var(--navy)}
+    .history-meta{font-size:12px;color:var(--muted)}
+    .level-badge{display:inline-flex;justify-content:center;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:900}
+    .level-여유{background:#e9f8f0;color:#00853d}.level-보통{background:#fff5db;color:#9a6700}.level-혼잡{background:#ffeded;color:#d43f3f}.level-매우혼잡{background:#ffe0e0;color:#a61b1b}
+    .history-delete{border:0;background:#f4f7f9;color:#829ab1;width:33px;height:33px;border-radius:9px}
+
+    .favorite-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+    .favorite-item{border:1px solid var(--line);border-radius:13px;padding:15px;display:flex;align-items:center;justify-content:space-between;color:var(--text)}
+    .favorite-item:hover{border-color:var(--green);background:#fbfffd}
+    .favorite-item strong{font-size:14px;color:var(--navy)}
+    .favorite-item small{display:block;color:var(--muted);margin-top:4px}
+    .favorite-remove{border:0;background:transparent;color:#bdc8d3}
+    .favorite-controls{display:flex;align-items:center;gap:9px}
+    .favorite-controls select{min-width:180px;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 11px;background:#fff}
+    .favorite-add{height:40px;border:0;border-radius:10px;background:var(--green);color:#fff;padding:0 15px;font-size:12px;font-weight:900}
+    .favorite-add:disabled{opacity:.65}
+
+    .my-suggestion-list{margin-bottom:18px;position:relative}
+    .suggestion-slider{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:10px}
+    .suggestion-nav{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center}
+    .suggestion-nav:disabled{opacity:.35;cursor:not-allowed}
+    .suggestion-page{text-align:center;margin-top:10px;color:var(--muted);font-size:12px;font-weight:800}
+    .suggestion-dots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+    .suggestion-dot{width:7px;height:7px;border:0;border-radius:50%;background:#ccd6df;padding:0}
+    .suggestion-dot.active{background:var(--green)}
+    .my-suggestion-item{border:1px solid var(--line);border-radius:14px;padding:17px;background:#fbfdfc}
+    .my-suggestion-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+    .my-suggestion-station{display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:11px;font-weight:900}
+    .suggestion-status{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:900}
+    .suggestion-status-received{background:#e7f1ff;color:#1971c2}
+    .suggestion-status-reviewing{background:#fff4d8;color:#a66b00}
+    .suggestion-status-completed{background:#e9f8f0;color:#00853d}
+    .my-suggestion-title{display:block;color:var(--navy);font-size:15px;margin-bottom:7px}
+    .my-suggestion-content{margin:0;color:#52606d;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+    .my-suggestion-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+    .my-suggestion-meta span{display:flex;align-items:center;gap:5px}
+    .suggestion-empty{padding:28px 18px}
+    .suggestion-form textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:14px;resize:vertical}
+    .suggestion-form textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 .2rem rgba(0,168,77,.1)}
+    .suggestion-row{display:grid;grid-template-columns:180px 1fr auto;gap:10px;margin-top:11px}
+    .suggestion-row select{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+    .suggestion-submit{border:0;border-radius:10px;background:var(--green);color:#fff;padding:0 18px;font-weight:900}
+    .notice{display:none;margin-top:12px;padding:11px 13px;border-radius:10px;font-size:12px}
+    .notice.show{display:block}.notice.success{background:var(--green-soft);color:var(--green-dark)}.notice.error{background:#fff0f0;color:#c92a2a}
+
+    @media(max-width:900px){.mypage-grid{grid-template-columns:1fr}.profile-card{position:static}.summary-grid{grid-template-columns:1fr 1fr 1fr}}
+    @media(max-width:650px){.mypage-main{padding-top:34px}.section-card-head{align-items:flex-start;gap:12px;flex-direction:column}.favorite-controls{width:100%}.favorite-controls select{flex:1;min-width:0}.mypage-head{align-items:flex-start;flex-direction:column;gap:8px}.summary-grid,.favorite-grid{grid-template-columns:1fr}.history-item{grid-template-columns:1fr 1fr}.history-delete{grid-column:2;justify-self:end}.suggestion-row{grid-template-columns:1fr}.suggestion-submit{height:44px}}
+  </style>
+</head>
+<body>
+<header id="siteHeader"></header>
+
+<main class="mypage-main">
+  <div class="container">
+    <div class="mypage-head">
+      <div>
+        <span class="section-kicker">MY PAGE</span>
+        <h1>마이페이지</h1>
+      </div>
+      <p>예측 기록과 관심 역을 한곳에서 관리하세요.</p>
+    </div>
+
+    <div class="mypage-grid">
+      <aside class="mypage-card profile-card">
+        <div class="profile-avatar"><i class="bi bi-person-fill"></i></div>
+        <h2 id="profileName">사용자</h2>
+        <p class="profile-email" id="profileEmail">로그인이 필요합니다.</p>
+        <span class="profile-role"><i class="bi bi-shield-check"></i><span id="profileRole">일반회원</span></span>
+
+        <hr class="profile-divider">
+
+        <div class="profile-stat"><span>최근 예측</span><strong id="profileHistoryCount">0건</strong></div>
+        <div class="profile-stat"><span>관심 역</span><strong id="profileFavoriteCount">0개</strong></div>
+        <div class="profile-stat"><span>건의사항</span><strong id="profileSuggestionCount">0건</strong></div>
+
+        <div class="profile-actions">
+          <a href="/predict" class="outline-action"><i class="bi bi-graph-up-arrow"></i> 새 예측하기</a>
+          <button type="button" class="danger-action" id="logoutAction"><i class="bi bi-box-arrow-right"></i> 로그아웃</button>
+        </div>
+      </aside>
+
+      <div class="content-stack">
+        <section class="summary-grid">
+          <article class="mypage-card summary-card">
+            <div class="summary-icon"><i class="bi bi-clock-history"></i></div>
+            <div><span>저장된 예측</span><strong id="summaryHistory">0</strong></div>
+          </article>
+          <article class="mypage-card summary-card">
+            <div class="summary-icon"><i class="bi bi-star-fill"></i></div>
+            <div><span>관심 역</span><strong id="summaryFavorite">0</strong></div>
+          </article>
+          <article class="mypage-card summary-card">
+            <div class="summary-icon"><i class="bi bi-chat-square-text-fill"></i></div>
+            <div><span>건의사항</span><strong id="summarySuggestion">0</strong></div>
+          </article>
+        </section>
+
+        <section class="mypage-card section-card">
+          <div class="section-card-head">
+            <h3><i class="bi bi-clock-history"></i> 최근 예측 기록</h3>
+            <button type="button" id="clearHistoryBtn">전체 삭제</button>
+          </div>
+          <div id="historyContainer"></div>
+        </section>
+
+        <section class="mypage-card section-card">
+          <div class="section-card-head">
+            <h3><i class="bi bi-star"></i> 관심 역</h3>
+            <div class="favorite-controls">
+              <select id="favoriteStationSelect" aria-label="관심 역 선택">
+                <option value="">역 선택</option>
+              </select>
+              <button type="button" class="favorite-add" id="addFavoriteBtn">추가</button>
+            </div>
+          </div>
+          <div id="favoriteContainer"></div>
+          <div class="notice" id="favoriteNotice"></div>
+        </section>
+
+        <section class="mypage-card section-card">
+          <div class="section-card-head">
+            <h3><i class="bi bi-chat-square-text"></i> 서비스 건의사항</h3>
+          </div>
+
+          <div class="my-suggestion-list">
+            <div class="suggestion-slider">
+              <button class="suggestion-nav" id="suggestionPrevBtn" type="button" aria-label="이전 건의사항">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <div id="mySuggestionContainer">
+                <div class="empty-box suggestion-empty">
+                  <i class="bi bi-chat-square-text"></i>
+                  <strong>건의사항을 불러오는 중입니다.</strong>
+                </div>
+              </div>
+              <button class="suggestion-nav" id="suggestionNextBtn" type="button" aria-label="다음 건의사항">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+            <div class="suggestion-page" id="suggestionPageText"></div>
+            <div class="suggestion-dots" id="suggestionDots"></div>
+          </div>
+
+          <form class="suggestion-form" id="suggestionForm">
+            <textarea id="suggestionContent" maxlength="1000" placeholder="혼잡도 서비스에 대한 의견이나 개선사항을 작성해 주세요." required></textarea>
+            <div class="suggestion-row">
+              <select id="suggestionStation">
+                <option value="">관련 역 선택</option>
+              </select>
+              <select id="suggestionTime" required>
+                <option value="">관련 시간 선택</option>
+                <option value="6">06:00</option>
+                <option value="7">07:00</option>
+                <option value="8">08:00</option>
+                <option value="9">09:00</option>
+                <option value="10">10:00</option>
+                <option value="11">11:00</option>
+                <option value="12">12:00</option>
+                <option value="13">13:00</option>
+                <option value="14">14:00</option>
+                <option value="15">15:00</option>
+                <option value="16">16:00</option>
+                <option value="17">17:00</option>
+                <option value="18">18:00</option>
+                <option value="19">19:00</option>
+                <option value="20">20:00</option>
+                <option value="21">21:00</option>
+                <option value="22">22:00</option>
+                <option value="23">23:00</option>
+              </select>
+              <button class="suggestion-submit" type="submit">등록하기</button>
+            </div>
+            <div class="notice" id="suggestionNotice"></div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+<script src="/static/js/layout.js"></script>
+<script src="/static/js/mypage.js"></script>
+</body>
+</html>

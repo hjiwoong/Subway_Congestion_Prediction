@@ -1,0 +1,44 @@
+# Python holidays 라이브러리를 사용해 2022~2024년 한국 공휴일(대체공휴일 포함)을 holdays 테이블에 자동으로 삼
+
+import sys
+import os
+from os.path import exists
+
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import holidays as kr_holidays_lib
+from sqlalchemy import select, func  # ORM 쿼리 도구
+from database.db_connection import SessionFactory
+from models.models import Holiday
+
+def insert_holidays(years: list = [2022, 2023, 2024, 2025]):
+    kr = kr_holidays_lib.KR(years=years) # 반환값 : data(2024, 1, 2) : "New Year's Day (substituted)" 대체공휴일
+    with SessionFactory() as session:
+        inserted = 0 # 새로 삽입한 공휴일 수
+        skipped = 0 # 이미 있어서 스킵한 공휴일 수
+        for d, name in sorted(kr.items()):
+            stmt = select(Holiday).where(Holiday.holiday_date == d) # 같은 날짜가 이미 테이블에 있는지 확인
+            exists = session.scalar(stmt)
+
+            if exists:
+                skipped += 1
+                continue
+            session.add(Holiday(holiday_date=d, holiday_name=name))
+            inserted += 1
+        session.commit()
+        print(
+            f"\n 완료: {inserted}개 삽입 / "
+            f"{skipped}개 스킵"
+        )
+
+# 직접 실행 시 동작
+if __name__ == '__main__':
+    print("한국 공휴일 삽입(2022~2024년)")
+    insert_holidays()
+
+

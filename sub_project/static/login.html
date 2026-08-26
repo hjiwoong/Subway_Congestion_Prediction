@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 | 지하철 혼잡도 예측</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body class="auth-body">
+<div class="auth-shell">
+  <section class="auth-visual">
+    <a href="/" class="auth-logo"><span>2</span> 서울 지하철 혼잡도 예측</a>
+    <div class="auth-message">
+      <span class="eyebrow light"><i class="bi bi-circle-fill"></i> LINE 2 PREDICTION</span>
+      <h1>혼잡한 시간을 피하는<br>스마트한 이동</h1>
+      <p>로그인하고 더욱 편리하게 혼잡도 예측 서비스를 이용하세요.</p>
+    </div>
+    <div class="auth-line"><span></span><span></span><span></span><span></span><span></span></div>
+  </section>
+
+  <main class="auth-form-side">
+    <div class="auth-form-wrap">
+      <a href="/" class="back-link"><i class="bi bi-arrow-left"></i> 홈으로</a>
+      <div class="auth-title">
+        <h2>로그인</h2>
+        <p>등록한 이메일과 비밀번호를 입력해 주세요.</p>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <label class="form-label" for="loginEmail">이메일</label>
+        <div class="input-icon-wrap">
+          <i class="bi bi-envelope"></i>
+          <input class="form-control" id="loginEmail" type="email" autocomplete="email"
+                 placeholder="example@email.com" required>
+        </div>
+
+        <label class="form-label mt-3" for="loginPw">비밀번호</label>
+        <div class="input-icon-wrap">
+          <i class="bi bi-lock"></i>
+          <input
+              class="form-control"
+              id="loginPw"
+              type="password"
+              autocomplete="current-password"
+              placeholder="비밀번호 입력"
+              required
+            >
+          <button type="button" class="password-toggle" data-target="loginPw" aria-label="비밀번호 보기">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+
+        <div class="alert alert-danger d-none mt-3 mb-0" id="loginError" role="alert"></div>
+        <button class="auth-submit" id="loginSubmitBtn" type="submit">
+          <span>로그인</span><i class="bi bi-arrow-right"></i>
+        </button>
+      </form>
+
+      <p class="auth-switch">아직 계정이 없나요? <a href="/static/signup.html">회원가입</a></p>
+      <p class="auth-note"><i class="bi bi-shield-check"></i> 비밀번호는 암호화되어 안전하게 저장됩니다.</p>
+    </div>
+  </main>
+</div>
+<script src="/static/js/auth.js"></script>
+</body>
+</html>
