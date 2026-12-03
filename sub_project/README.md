@@ -48,7 +48,7 @@
 | **김민지** | 팀원 | 프론트엔드 · PPT  | [@gimm00999](https://github.com/gimm00999) |
 | **김지수** | 팀원 | 프론트엔드      | [@mister1321](https://github.com/mister1321) |
 | **김태환** | 팀원 | DB · API   | [@deartoms44](https://github.com/deartoms44) |
-| **전지웅** | 팀원 | 관리자 · 백엔드  | [@junjiwoong52](https://github.com/junjiwoong52) |
+| **전지웅** | 팀원 | 관리자 · 백엔드  | [@hjiwoong](https://github.com/hjiwoong) |
 
 ---
 
