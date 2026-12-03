@@ -2,8 +2,7 @@
 
 > 공공데이터와 머신러닝을 활용한 서울 지하철 시간대별 승객 수 예측 웹 서비스
 
-- **서비스**: https://subproject-production.up.railway.app
-- **Swagger**: https://subproject-production.up.railway.app/docs
+- **배포**: Railway (현재 서버 종료)
 
 ---
 # 프로젝트 시작하게 된 이유
@@ -1010,8 +1009,7 @@ Validation과 2025 Hold-out 평가 결과를 바탕으로 최종 서비스 모�
 
 > 공공데이터와 머신러닝을 활용한 서울 지하철 2호선 시간대별 승객 수 예측 웹 서비스
 
-- **서비스** : https://subproject-production.up.railway.app
-- **Swagger** : https://subproject-production.up.railway.app/docs
+- **배포**: Railway (현재 서버 종료)
 
 ---
 

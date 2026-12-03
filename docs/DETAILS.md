@@ -4,8 +4,7 @@
 
 > 서울 지하철 2호선 주요 10개 역의 시간대별 승객 수를 예측하고 혼잡도를 제공하는 FastAPI 기반 웹 서비스
 
-- **서비스**: https://subproject-production.up.railway.app
-- **Swagger**: https://subproject-production.up.railway.app/docs
+- **배포**: Railway (현재 서버 종료)
 - **최종 모델**: LightGBM v10
 - **서비스 입력 시간**: 06:00~23:00
 
