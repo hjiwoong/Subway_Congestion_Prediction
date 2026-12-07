@@ -3,10 +3,14 @@
 공공데이터 7종(승하차, 공휴일, 날씨, 상권 매출, 생활인구, 행사, 학교)을 결합해 2호선 주요 10개 역의 시간대별 승객 수를 예측하고, 사용자용·관리자용 웹으로 제공하는 FastAPI 서비스입니다.
 
 - 기간: 2026.07.13 ~ 2026.08.03 (5명)
-- 배포: Railway에 배포해 서비스로 운영해 봄 (현재는 서버 종료)
+- 배포: Railway에 배포해 운영 (현재는 서버 종료)
 - 최종 모델: LightGBM (2025년 Hold-out RMSLE 0.166, 역별 R² 0.90~0.99)
 
 <img src="img/main.jpg" width="800" alt="메인 화면">
+
+## 시연 영상
+
+[![지하철 혼잡도 예측 시연 영상](https://img.youtube.com/vi/avMtpPppTdU/hqdefault.jpg)](https://youtu.be/avMtpPppTdU)
 
 ## 내 담당 (전지웅) — 관리자 웹·백엔드, LightGBM 모델
 
